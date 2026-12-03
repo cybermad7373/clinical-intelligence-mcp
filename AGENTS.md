@@ -1,0 +1,151 @@
+# AGENTS.md - clinical-intelligence-mcp
+
+Read the workspace root `../AGENTS.md` first. This file adds MCP-specific rules.
+The root wins on boundaries, security and cross-repo sequencing; this file wins
+on local commands and source-integration conventions.
+
+Last updated: 2026-12-04
+
+## 1. Mission and ownership
+
+The MCP repository owns source integration: adapters, per-source auth, rate
+limiting, caching, pagination, normalisation, provenance and derived tools.
+Servers expose typed, task-shaped tools to the backend over the official MCP SDK.
+
+Owner: Dharshini. Reviewer: Gopikasri. Gopikasri co-owns MCP-0.1/0.4 (NCBI key
+and fixtures); Dharshini owns MCP-0.2/0.3 (scaffold and CI).
+
+## 2. Current state
+
+- Branch `dev`; structure merge from PR #1 is present.
+- The merge introduced placeholder files. `requirements.txt` and
+  `servers/s01_trial_registry/server.py`, `s02_literature/server.py`,
+  `s03_evidence_guidelines/server.py`, `s08_terminology/server.py` are still
+  0 bytes. This README now documents the repository.
+- There is no `shared/`, `registry/`, `manifests/`, `scripts/`, `tests/`,
+  `pyproject.toml`, `.env.example` or CI yet. Nothing runs.
+- MCP-0.2 completes the layout; MCP-0.3 adds CI and the nightly probe.
+- Do not invent alternative paths or a different framework. The target layout is
+  in `../docs/01-approach.md` section 6.
+
+## 3. Boundaries (hard)
+
+1. MCP servers never call an LLM and never see the raw user prompt.
+2. Servers never call each other. Cross-server workflows live in the backend.
+3. Servers never persist tenant data.
+4. All network access goes through `shared/http_client`; no adapter calls
+   `httpx`, `requests` or a vendor SDK directly.
+5. No raw HTTP passthrough tools. Every tool is task-shaped and typed.
+6. No secrets in code, YAML, logs or telemetry. `registry/credentials.yaml`
+   contains steps and variable names, never values.
+7. Use `httpx`, never `requests`: PMC returns 403 to `requests`.
+8. Never disable TLS verification and never bypass a captcha, robots.txt or
+   source terms.
+9. Free-only rule: a source is enabled only when its use, including commercial
+   use, needs no payment. `cost: paid` means disabled until a decision changes.
+10. Product docs stay in root `../docs/`; generated docs are never hand-edited.
+
+## 4. Target layout and tool rules
+
+Each server: `server.py`, `tools/`, `adapters/`, `schemas/`, `manifest.yaml`,
+`DERIVED.md`, `tests/`.
+
+- 8-15 LLM-visible tools per server. Prefer extending a tool's parameters over
+  adding a tool.
+- Manifest fields (TRD 7.3): `name`, `description`, `version`, `class`,
+  `input_schema`, `output_schema`, `permission_class`, `scope_requirements`,
+  `timeout`, `retry_policy`, `rate_limit`, `cost_class`, `cache_policy`,
+  `provenance_profile`, `licence_requirements`, `error_contract`, `ui_hints`.
+- Tool classes: P primitive, C composite, D derived, A action. Only class A may
+  write, and only behind a backend approval token.
+- Every response uses the universal envelope:
+  `data`, `provenance` (source, record id, URL, retrieved_at, source_updated_at,
+  licence class, payload SHA-256), `derivation`, `warnings`, `partial`.
+- Error contract: `SourceUnavailable`, `RateLimited`, `NotFound`, `Unauthorized`,
+  `TermsViolation`, `InvalidInput`, `Partial`.
+- Missing fields become "Not reported"; a failed source sets `partial: true` and
+  a warning.
+
+## 5. Shared library rules
+
+| Module | Rule |
+|---|---|
+| `http_client/` | Async `httpx`; UA `CIP/<ver> (mailto:<CIP_CONTACT_EMAIL>)`; timeouts from registry; retry 429/5xx with jitter (max 3); honour `Retry-After`; breaker per host; egress allow-list from registry |
+| `rate_limit/` | Distributed token bucket per source and key tier; never exceed documented limits; in-process fallback when Redis is unset |
+| `cache/` | TTL from registry; `no-store` for licensed content; per-tenant namespace for T5 |
+| `auth/` | Env or vault; OAuth2 client credentials with refresh; SMART backend JWT; never log secrets |
+| `provenance/` | Fill the envelope; SHA-256 of the payload |
+| `pagination/` | Cursor (Europe PMC, OpenAlex, Crossref), pageToken (CT.gov), offset (openFDA, NPPES), bulk |
+| `schemas/` | Canonical Pydantic v2 models mirrored from `cip-contracts` |
+| `math_engine/` | Validated statistics with reference vectors; no LLM arithmetic |
+| `telemetry/` | One OTel span per tool call: server, tool, source, latency, status, cache hit, tenant |
+| `testing/` | Fixture recorder/replayer, contract harness, drift probe |
+
+## 6. Registry rules
+
+- `registry/sources.yaml` and `registry/credentials.yaml` are the source of
+  truth. Docs 03/04 and server tables are generated from them (D15).
+- One row per source: id, server, base_url, docs_url, auth, what, probe, tier,
+  route, rate_limit, cost, status, last_verified_at.
+- `status != active` means the source is invisible at runtime.
+- No secret values in the registry; only env var names and acquisition steps.
+- Every new env var also goes in `.env.example`.
+
+## 7. Commands (after MCP-0.2)
+
+```powershell
+python -m venv .venv
+.venv\Scripts\Activate.ps1
+pip install -e ".[dev]"
+python scripts\probe_endpoints.py --server s02_literature
+python scripts\build_docs.py
+python -m servers.s02_literature.server
+ruff check .
+mypy shared servers
+pytest
+```
+
+Until the scaffold exists, these commands fail. Do not substitute a different
+entry point.
+
+## 8. Adding a source
+
+Follow `../clinical-intelligence-project-tracker/docs/10-adding-a-source.md`:
+
+1. Terms check first; tier X means stop.
+2. Registry rows plus credential steps and `.env.example`.
+3. Probe the source.
+4. Adapter with paging, error mapping, canonical schema and fixtures.
+5. Tools plus manifest.
+6. Unit, contract and live probe; `DERIVED.md` for derived tools.
+7. Regenerate docs from the registry; set `status: active`.
+
+## 9. Testing and definition of done
+
+- Unit tests on recorded fixtures (respx); no live calls in unit tests.
+- Contract tests for manifests and tool schemas.
+- Live probe in nightly CI; a failed probe opens an issue or updates the
+  registry status.
+- Derived tools pass reference vectors and document their method and limits.
+- Cache and rate-limit tests for the shared modules.
+- `ruff`, `mypy`, `pytest` pass.
+- No secrets; no docs inside the repo.
+
+## 10. PR checklist
+
+- [ ] Task ID in the title; branch from `dev`; PR under about 400 lines.
+- [ ] Terms and licence checked; `cost: free` only when truly free.
+- [ ] Registry row and credential names added; no secret values.
+- [ ] Tool is task-shaped; manifest fields complete; envelope returned.
+- [ ] Rate limit and cache behaviour defined.
+- [ ] Fixtures and tests added; probe result recorded.
+- [ ] No LLM, prompt access, server-to-server calls or tenant persistence.
+- [ ] Docs regenerated in the root docs; tracker updated.
+
+## 11. Read next
+
+- `../clinical-intelligence-project-tracker/docs/01-approach.md`
+- `../clinical-intelligence-project-tracker/docs/09-shared-library.md`
+- `../clinical-intelligence-project-tracker/docs/10-adding-a-source.md`
+- `../docs/TRD.md` section 7
+- `PROGRESS.md`, `HANDOFF.md`, `DECISIONS.md`, `DEVELOPMENT.md`
