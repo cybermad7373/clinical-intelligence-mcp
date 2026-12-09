@@ -9,11 +9,19 @@ Owner: Dharshini. Reviewer: Gopikasri.
 
 ## Status
 
-S0 scaffold started. The `dev` branch has the structure merge (PR #1).
-`requirements.txt` and `servers/s01|s02|s03|s08/server.py` are still empty
-placeholders. There is no `shared/`, `registry/`, `manifests/`, `scripts/`,
-`tests/` or `pyproject.toml` yet, and no runnable code. MCP-0.2 completes the
-layout.
+MCP-0.2 scaffold is implemented on `feat/MCP-0.2-mcp-scaffold`; `dev` is the
+base branch. `servers/s02_literature/server.py` exposes only the `health` tool;
+PubMed ESearch/EFetch and the v0.1 tools below are future work. Only the `s01`,
+`s03` and `s08` `server.py` files remain empty placeholders.
+
+The nine `shared/` packages (`auth`, `cache`, `http_client`, `math_engine`,
+`pagination`, `provenance`, `rate_limit`, `schemas`, `testing`) contain
+interface-level placeholders only (M22); `shared/telemetry/` is excluded from
+the POC. `registry/sources.yaml`, `registry/credentials.yaml`,
+`scripts/probe_endpoints.py`, `tests/` and `pyproject.toml` exist.
+`scripts/probe_endpoints.py` validates registry configuration only, makes no
+network requests and exits with code 3; `scripts/build_docs.py` is deferred and
+is not part of this scaffold. `manifests/` and CI are still future work.
 
 See [PROGRESS.md](PROGRESS.md) and [HANDOFF.md](HANDOFF.md).
 
@@ -44,8 +52,13 @@ section 7.
 
 ## Stack
 
-Python 3.12, official MCP SDK (FastMCP), HTTPX, Pydantic v2, PyYAML, Redis,
-SciPy/NumPy/Statsmodels, pytest, respx, ruff, mypy.
+Python 3.13.
+
+- Runtime: official MCP SDK (FastMCP), Pydantic v2, PyYAML.
+- Development: pytest, Ruff, Mypy.
+- Deferred until the implementing phase: HTTPX (`shared/http_client`),
+  NumPy/SciPy/Statsmodels (derived tools) and respx (adapter tests).
+- Redis is excluded from the current POC scope.
 
 ## Target layout
 

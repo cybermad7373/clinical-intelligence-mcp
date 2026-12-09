@@ -7,7 +7,7 @@ row; never rewrite history. Statuses: Accepted, Superseded, Proposed.
 
 | ID | Date | Decision | Status | Rationale |
 |---|---|---|---|---|
-| M1 | 2026-12-04 | Python 3.12 + official MCP SDK (FastMCP) | Accepted | Platform standard; typed tools and STDIO/HTTP transports |
+| M1 | 2026-12-04 | Python 3.12 + official MCP SDK (FastMCP) | Superseded | Superseded by M21; originally: platform standard, typed tools and STDIO/HTTP transports |
 | M2 | 2026-12-04 | Async HTTPX only; never `requests` | Accepted | PMC returns 403 to `requests` |
 | M3 | 2026-12-04 | `registry/sources.yaml` and `credentials.yaml` are the single source of truth | Accepted | D15; generated docs cannot drift |
 | M4 | 2026-12-04 | STDIO locally; in-process in P0; streamable HTTP with mTLS in P1 | Accepted | D19; free-tier capacity |
@@ -20,6 +20,15 @@ row; never rewrite history. Statuses: Accepted, Superseded, Proposed.
 | M11 | 2026-12-04 | Free-only: enable a source only when use, including commercial use, needs no payment | Accepted | D16 |
 | M12 | 2026-12-04 | Derived tools require `DERIVED.md` and reference vectors | Accepted | Reproducibility and honesty |
 | M13 | 2026-12-04 | The merged s01/s02/s03/s08 `server.py` files and `requirements.txt` are empty placeholders, not implemented functionality | Accepted | Prevents agents and reviewers assuming working code; MCP-0.2 completes them |
+| M14 | 2026-12-09 | `manifest.yaml` declares tools under a top-level `tools:` YAML list, one object per tool | Accepted | SPOC decision 2026-12-09; TRD 7.3 defines `name` per tool, so a list avoids a duplicate key |
+| M15 | 2026-12-09 | The MCP-0.2 S02 manifest declares only the existing `health` tool; PubMed tools are deferred to the functional phase | Accepted | Scaffold scope; avoids inventing PubMed tool contracts before the ESearch/EFetch phase |
+| M16 | 2026-12-09 | `health` is assigned `class: P` as a recorded scaffold exception to TRD 7.2 | Accepted | `class` is mandatory; TRD 7.2 defines P as a source wrapper, and no source-free class exists |
+| M17 | 2026-12-09 | `health` uses `permission_class: read`, an empty-object `input_schema`, and the full TRD 7.4 envelope as `output_schema` | Accepted | Health writes nothing, takes no arguments, and `server.py` returns the universal envelope |
+| M18 | 2026-12-09 | Manifest schemas use JSON Schema Draft 2020-12 | Accepted | No dialect is documented; 2020-12 matches the `const` and type-array constructs used |
+| M19 | 2026-12-09 | `health` execution fields use minimal not-applicable defaults: `timeout: 5`, `retry_policy: none`, `rate_limit: none`, `cost_class: low`, `cache_policy: "off"`, `scope_requirements: []`, `provenance_profile: none`, `licence_requirements: []`, `error_contract: []`, `ui_hints: {}` | Accepted | Health has no I/O, source, licence or UI surface; these values keep all 17 fields present |
+| M20 | 2026-12-09 | The 8-15 LLM-visible tool rule (D2/M8) applies to steady-state domain tools, not the scaffold `health` tool | Accepted | A one-tool scaffold manifest would otherwise violate D2 before any domain tool exists |
+| M21 | 2026-12-09 | Python 3.13 is the authoritative project baseline, superseding the Python version in M1. `pyproject.toml`, Ruff and Mypy must target Python 3.13, and current project documentation must consistently specify Python 3.13. | Accepted | Confirmed 2026-12-09; M1's 3.12 reference is retained for history only |
+| M22 | 2026-12-09 | MCP-0.2 ships interface-level placeholders only (Protocols, type definitions and canonical model shells) for the nine in-scope `shared/` packages; full implementations and P0/P1 adapters are deferred to later phases. `shared/telemetry/` is explicitly excluded from the PubMed Research Assistant POC scope, a documented exception to docs/09-shared-library.md. | Accepted | Scaffold scope; keeps the POC local and lightweight, and separates ports from adapters per docs/11 §1 |
 
 ## Inherited decisions that shape this repo
 

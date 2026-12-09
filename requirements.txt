@@ -1,0 +1,6 @@
+# Dependency source of truth: pyproject.toml.
+# Install the project (runtime + development tools) with:
+#   pip install -e ".[dev]"
+# This file remains as a thin pointer so `pip install -r requirements.txt`
+# resolves the same project instead of duplicating dependency lists.
+-e .
