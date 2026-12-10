@@ -29,6 +29,7 @@ dev = [
     "pytest",
     "ruff",
     "mypy",
+    "jsonschema",
 ]
 
 [tool.setuptools.packages.find]
@@ -45,6 +46,12 @@ select = ["E", "F", "I", "B", "UP"]
 python_version = "3.13"
 files = ["shared", "servers"]
 warn_unused_configs = true
+
+# `jsonschema` (dev) and `yaml` (PyYAML, runtime) ship no type stubs in this
+# environment. Treat them as untyped instead of failing the type check.
+[[tool.mypy.overrides]]
+module = ["jsonschema", "yaml"]
+ignore_missing_imports = true
 
 [tool.pytest.ini_options]
 testpaths = ["tests", "servers"]

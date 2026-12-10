@@ -4,9 +4,9 @@ MCP-0.2 scaffold: exposes only the health tool. PubMed integration is added in
 the functional phase.
 """
 
-from typing import Any
-
 from mcp.server.fastmcp import FastMCP
+
+from servers.s02_literature.schemas import HealthEnvelope
 
 SERVER_NAME = "s02_literature"
 
@@ -14,31 +14,9 @@ mcp = FastMCP(SERVER_NAME)
 
 
 @mcp.tool()
-def health() -> dict[str, Any]:
+def health() -> HealthEnvelope:
     """Return the server health status in the universal response envelope."""
-    return {
-        "data": {
-            "server": SERVER_NAME,
-            "status": "healthy",
-        },
-        "provenance": {
-            "source_name": "",
-            "source_record_id": "",
-            "source_url": "",
-            "retrieved_at": "",
-            "source_updated_at": "",
-            "license_class": "",
-            "payload_sha256": "",
-        },
-        "derivation": {
-            "method": None,
-            "inputs": [],
-            "formula_ref": None,
-            "confidence": None,
-        },
-        "warnings": [],
-        "partial": False,
-    }
+    return HealthEnvelope.health_check()
 
 
 def main() -> None:

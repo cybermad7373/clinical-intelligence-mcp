@@ -19,9 +19,13 @@ The nine `shared/` packages (`auth`, `cache`, `http_client`, `math_engine`,
 interface-level placeholders only (M22); `shared/telemetry/` is excluded from
 the POC. `registry/sources.yaml`, `registry/credentials.yaml`,
 `scripts/probe_endpoints.py`, `tests/` and `pyproject.toml` exist.
-`scripts/probe_endpoints.py` validates registry configuration only, makes no
-network requests and exits with code 3; `scripts/build_docs.py` is deferred and
-is not part of this scaffold. `manifests/` and CI are still future work.
+`scripts/probe_endpoints.py` validates registry configuration only and makes no
+network requests. `--validate-only` exits with code 0 on success; without it the
+script exits with code 3 because network probing is deferred. `scripts/build_docs.py`
+is deferred and is not part of this scaffold. `manifests/` and the nightly live
+probe are still future work. A GitHub Actions CI workflow
+(`.github/workflows/ci.yml`) now exists for pull requests and pushes to `dev`; it
+has not run on GitHub yet.
 
 See [PROGRESS.md](PROGRESS.md) and [HANDOFF.md](HANDOFF.md).
 
@@ -70,7 +74,7 @@ servers/
   s01_trial_registry/ ... s16_productivity/
     server.py  tools/  adapters/  schemas/  manifest.yaml  DERIVED.md  tests/
 manifests/
-tests/contract/
+tests/contract/               # planned; contract tests currently live in servers/s02_literature/tests/
 scripts/
   probe_endpoints.py
   build_docs.py
@@ -90,7 +94,7 @@ python -m venv .venv
 .venv\Scripts\Activate.ps1
 pip install -e ".[dev]"
 Copy-Item .env.example .env
-python scripts\probe_endpoints.py --server s02_literature
+python scripts\probe_endpoints.py --validate-only --server s02_literature
 python -m servers.s02_literature.server
 ```
 

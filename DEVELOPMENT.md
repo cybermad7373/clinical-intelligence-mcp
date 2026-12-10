@@ -11,7 +11,7 @@ MCP-0.2 scaffold is implemented on `feat/MCP-0.2-mcp-scaffold`. Only
 future work. `requirements.txt` is `-e .`; the `s01`, `s03` and `s08` `server.py`
 files remain 0 bytes.
 
-MCP-0.2 acceptance (scaffold complete; validation pending):
+MCP-0.2 acceptance (scaffold complete; local validation passed):
 
 - [x] `README.md`, `requirements.txt` (`-e .`) and placeholder `server.py` files
       for s01, s03 and s08; s02 implements `health`
@@ -20,13 +20,18 @@ MCP-0.2 acceptance (scaffold complete; validation pending):
 - [x] `servers/s02_literature/` skeleton: `tools/`, `adapters/`, `schemas/`,
       `manifest.yaml`, `tests/`
 - [x] `registry/sources.yaml`, `registry/credentials.yaml`
-- [x] `scripts/probe_endpoints.py` (registry validation only, exits 3) and
-      `.env.example`
+- [x] `scripts/probe_endpoints.py` (registry validation only; `--validate-only`
+      exits 0, default exits 3) and `.env.example`
 - [x] `pyproject.toml` with runtime and dev dependencies
 - [x] A `health` tool that returns the envelope
 
-`scripts/build_docs.py` is deferred and is not part of this scaffold. MCP-0.3
-adds CI (ruff, mypy, pytest) and the nightly probe workflow.
+Local validation on Python 3.13: `ruff check .` passed, `mypy shared servers`
+passed (33 source files) and `pytest` passed (32 tests). The CI workflow has not
+run on GitHub yet.
+
+`scripts/build_docs.py` is deferred and is not part of this scaffold. The CI
+workflow (`.github/workflows/ci.yml`) exists for pull requests and pushes to
+`dev`; MCP-0.3 adds the nightly probe workflow and records the first GitHub run.
 
 ## 2. Prerequisites
 
@@ -51,17 +56,20 @@ Copy-Item .env.example .env
 | Purpose | Command |
 |---|---|
 | Install | `pip install -e ".[dev]"` |
-| Probe one server | `python scripts\probe_endpoints.py --server s02_literature` |
-| Probe one source | `python scripts\probe_endpoints.py --only <source-id>` |
+| Validate registry | `python scripts\probe_endpoints.py --validate-only` |
+| Probe one server | `python scripts\probe_endpoints.py --server s02_literature` (deferred; exits 3) |
+| Probe one source | `python scripts\probe_endpoints.py --only <source-id>` (deferred; exits 3) |
 | Regenerate docs | `python scripts\build_docs.py` |
 | Run s02 over STDIO | `python -m servers.s02_literature.server` |
 | Lint | `ruff check .` |
 | Types | `mypy shared servers` |
 | Tests | `pytest` |
-| Contract tests | `pytest tests/contract` |
+| Contract tests | `pytest servers/s02_literature/tests` |
 
-`probe_endpoints.py` validates registry configuration only (no network requests,
-exit 3); `build_docs.py` is deferred. Do not invent alternatives.
+`probe_endpoints.py` validates registry configuration only and makes no network
+requests. `--validate-only` exits 0 on success; without it the script exits 3
+because network probing is deferred. `build_docs.py` is deferred. Do not invent
+alternatives.
 
 ## 5. Environment
 
@@ -109,7 +117,9 @@ and which variable receives it, not the key itself.
 
 ## 8. CI and deployment
 
-- CI: ruff, mypy, pytest on every PR; nightly probe workflow.
+- CI: `.github/workflows/ci.yml` runs ruff, mypy and pytest for pull requests and
+  pushes to `dev`; it has not run on GitHub yet. The nightly probe workflow is
+  still future work.
 - P0: tools run in-process inside the backend; the package is installed from a
   pinned tag.
 - P1: streamable HTTP with mTLS, tool allow-lists, origin validation.

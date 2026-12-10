@@ -4,6 +4,10 @@ MCP-0.2 scope: validate the registry and print the probe plan for the sources
 selected by --server / --only. This script makes no network requests, writes no
 result file and never edits the registry.
 
+Pass --validate-only to stop after validation and print_plan(), returning
+EXIT_OK (0). Without the flag the script still returns EXIT_NOT_IMPLEMENTED (3)
+because network probing is deferred.
+
 Actual HTTP probing is deliberately not implemented yet. It must go through
 shared.http_client, because AGENTS.md section 4 forbids adapters and scripts
 from calling httpx directly. When that module defines an interface, implement
@@ -289,18 +293,18 @@ def select_sources(
     if server is not None:
         selected = [source for source in selected if source.server == server]
         if not selected:
-            available = ", ".join(sorted({source.server for source in sources}))
+            available_servers = ", ".join(sorted({source.server for source in sources}))
             raise RegistryError(
-                f"no sources for --server {server!r}; available servers: {available}"
+                f"no sources for --server {server!r}; available servers: {available_servers}"
             )
 
     if only is not None:
-        available = sorted(source.id for source in selected)
+        available_ids = sorted(source.id for source in selected)
         selected = [source for source in selected if source.id == only]
         if not selected:
             raise RegistryError(
                 f"no source with --only {only!r}; available ids: "
-                f"{', '.join(available) or '(none)'}"
+                f"{', '.join(available_ids) or '(none)'}"
             )
 
     return selected
@@ -361,10 +365,12 @@ def build_parser() -> argparse.ArgumentParser:
         ),
         epilog=(
             "examples:\n"
+            "  python scripts/probe_endpoints.py --validate-only\n"
+            "  python scripts/probe_endpoints.py --validate-only --server s02_literature\n"
             "  python scripts/probe_endpoints.py --server s02_literature\n"
-            "  python scripts/probe_endpoints.py --only eutils\n"
-            "  python scripts/probe_endpoints.py\n"
             "\n"
+            "--validate-only exits 0 when validation succeeds; without it the\n"
+            "script exits 3 because network probing is deferred.\n"
             "--server and --only combine when both are given.\n"
         ),
         formatter_class=argparse.RawDescriptionHelpFormatter,
@@ -378,6 +384,14 @@ def build_parser() -> argparse.ArgumentParser:
         "--only",
         metavar="SOURCE_ID",
         help="select the row whose 'id' field matches SOURCE_ID",
+    )
+    parser.add_argument(
+        "--validate-only",
+        action="store_true",
+        help=(
+            "validate the registry and selected rows, then exit 0; "
+            "makes no network requests"
+        ),
     )
     return parser
 
@@ -394,6 +408,12 @@ def main(argv: Sequence[str] | None = None) -> int:
         return EXIT_USAGE
 
     print_plan(selected)
+    if args.validate_only:
+        print(
+            "Registry validation succeeded; no network requests were made.",
+            file=sys.stderr,
+        )
+        return EXIT_OK
     return run_probes(selected)
 
 

@@ -24,11 +24,15 @@ and fixtures); Dharshini owns MCP-0.2/0.3 (scaffold and CI).
 - The nine `shared/` packages contain interface-level placeholders only (M22);
   `shared/telemetry/` is excluded from the POC.
 - `registry/`, `scripts/probe_endpoints.py`, `tests/`, `pyproject.toml` and
-  `.env.example` exist. The probe validates registry configuration only, makes
-  no network requests and exits 3; `build_docs.py` is deferred. `manifests/` and
-  CI are still future work.
-- MCP-0.3 adds CI and the nightly probe. Do not invent alternative paths or a
-  different framework. The target layout is in
+  `.env.example` exist. The probe validates registry configuration only and
+  makes no network requests. `--validate-only` exits 0 on success; without it
+  the script exits 3 because network probing is deferred. `build_docs.py` is
+  deferred. A GitHub Actions CI workflow (`.github/workflows/ci.yml`) now exists
+  for pull requests and pushes to `dev`, but it has not run on GitHub yet.
+  `manifests/` and the nightly live probe are still future work.
+- MCP-0.3 completes GitHub execution of the CI workflow and adds the nightly
+  probe. Do not invent alternative paths or a different framework. The target
+  layout is in
   `../clinical-intelligence-project-tracker/docs/01-approach.md` section 6.
 
 ## 3. Boundaries (hard)
@@ -105,7 +109,7 @@ implemented.
 python -m venv .venv
 .venv\Scripts\Activate.ps1
 pip install -e ".[dev]"
-python scripts\probe_endpoints.py --server s02_literature
+python scripts\probe_endpoints.py --validate-only --server s02_literature
 python scripts\build_docs.py
 python -m servers.s02_literature.server
 ruff check .
@@ -113,8 +117,9 @@ mypy shared servers
 pytest
 ```
 
-`build_docs.py` is deferred and the probe validates the registry only, so those
-two commands do not complete yet. Do not substitute a different entry point.
+`build_docs.py` is deferred. With `--validate-only` the probe command validates
+the registry and exits 0; without the flag it exits 3 because network probing is
+deferred. Do not substitute a different entry point.
 
 ## 8. Adding a source
 

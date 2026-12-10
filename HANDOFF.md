@@ -1,8 +1,8 @@
 # HANDOFF.md - clinical-intelligence-mcp
 
-Last updated: 2026-12-09
+Last updated: 2026-12-10
 Owner: Dharshini
-Next session: MCP-0.2 validation and PR preparation
+Next session: update PR #3 with the locally validated MCP-0.2 changes
 
 ## Where we are
 
@@ -11,15 +11,18 @@ Next session: MCP-0.2 validation and PR preparation
   ESearch/EFetch is future work. The `s01`, `s03` and `s08` `server.py` files
   remain 0 bytes.
 - The nine `shared/` packages are interface-only (M22); telemetry is excluded.
-  `registry/`, `scripts/probe_endpoints.py`, `tests/`, `pyproject.toml` and
-  `.env.example` exist. `scripts/build_docs.py` is deferred.
+  `registry/`, `scripts/probe_endpoints.py`, `tests/`, `pyproject.toml`,
+  `.env.example` and `.github/workflows/ci.yml` exist. `scripts/build_docs.py` is
+  deferred.
 - The backend MCP client and the frontend are waiting on a working s02 server.
 
 ## What to do next
 
-1. MCP-0.2 validation: run `ruff`, `mypy` and `pytest` under Python 3.13, then
-   prepare the MCP-0.2 PR. pytest has not been run yet.
-2. MCP-0.3: add CI (ruff, mypy, pytest) and the nightly probe workflow.
+1. MCP-0.2: local validation is complete (Ruff passed; Mypy passed, 33 source
+   files; Pytest passed, 32 tests, on Python 3.13). Update PR #3 and attach the
+   evidence.
+2. MCP-0.3: the CI workflow (`.github/workflows/ci.yml`) is created but has not
+   run on GitHub; record the first run and add the nightly probe workflow.
 3. Gopikasri: MCP-0.1 once Q7 resolves - register the NCBI key and add the
    variable name to `.env.example`.
 4. Gopikasri: MCP-0.4 - record esearch/esummary/efetch fixtures.
@@ -34,12 +37,14 @@ git pull --ff-only
 python -m venv .venv
 .venv\Scripts\Activate.ps1
 pip install -e ".[dev]"
-python scripts\probe_endpoints.py --server s02_literature
+python scripts\probe_endpoints.py --validate-only --server s02_literature
 pytest
 ```
 
-The probe validates the registry only (exit 3); `pytest` and the other dev
-tools require a Python 3.13 environment with `pip install -e ".[dev]"`.
+The probe validates the registry only and makes no network requests.
+`--validate-only` exits 0 on success; without the flag it exits 3 because network
+probing is deferred. `pytest` and the other dev tools require a Python 3.13
+environment with `pip install -e ".[dev]"`.
 
 ## Gotchas
 
@@ -70,3 +75,4 @@ tools require a Python 3.13 environment with `pip install -e ".[dev]"`.
 |---|---|---|
 | 2026-12-04 | Agent operating files | Added README/AGENTS/CLAUDE/DEVELOPMENT/PROGRESS/DECISIONS/HANDOFF and the PR template; repository still has no code |
 | 2026-12-09 | MCP-0.2 scaffold | Added pyproject, .env.example, registry, probe (validation only, exit 3), shared interface placeholders (M22), s02 health tool/manifest/DERIVED and offline tests; no commits yet |
+| 2026-12-10 | MCP-0.2 remediation | Typed health contract and `--validate-only` probe; credential entries; Python 3.13 docs; CI workflow added. Local Ruff/Mypy/Pytest pass; CI not yet run on GitHub |
