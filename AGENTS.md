@@ -4,7 +4,7 @@ Read the workspace root `../AGENTS.md` first. This file adds MCP-specific rules.
 The root wins on boundaries, security and cross-repo sequencing; this file wins
 on local commands and source-integration conventions.
 
-Last updated: 2026-12-09
+Last updated: 2026-12-11
 
 ## 1. Mission and ownership
 
@@ -17,12 +17,14 @@ and fixtures); Dharshini owns MCP-0.2/0.3 (scaffold and CI).
 
 ## 2. Current state
 
-- Branch `feat/MCP-0.2-mcp-scaffold`; `dev` is the base branch.
+- Branch `feat/MCP-1.2-http-client`; `dev` is the base branch.
 - `servers/s02_literature/server.py` implements only the `health` tool. PubMed
   ESearch/EFetch is future work. `requirements.txt` is `-e .`; the `s01`, `s03`
   and `s08` `server.py` files remain 0 bytes.
-- The nine `shared/` packages contain interface-level placeholders only (M22);
-  `shared/telemetry/` is excluded from the POC.
+- `shared/http_client` is implemented for MCP-1.2 (async `httpx`, registry
+  policy, retries, per-host circuit breaker, HTTPS host/port allow-list and
+  typed errors). The other eight `shared/` packages contain interface-level
+  placeholders only (M22); `shared/telemetry/` is excluded from the POC.
 - `registry/`, `scripts/probe_endpoints.py`, `tests/`, `pyproject.toml` and
   `.env.example` exist. The probe validates registry configuration only and
   makes no network requests. `--validate-only` exits 0 on success; without it
@@ -77,7 +79,7 @@ Each server: `server.py`, `tools/`, `adapters/`, `schemas/`, `manifest.yaml`,
 
 | Module | Rule |
 |---|---|
-| `http_client/` | Async `httpx`; UA `CIP/<ver> (mailto:<CIP_CONTACT_EMAIL>)`; timeouts from registry; retry 429/5xx with jitter (max 3); honour `Retry-After`; breaker per host; egress allow-list from registry |
+| `http_client/` | Async `httpx`; UA `CIP/<ver> (mailto:<CIP_CONTACT_EMAIL>)`; timeouts from registry; retry 408/429/5xx with jitter (max 3); honour `Retry-After`; breaker per host; host/port egress allow-list from registry |
 | `rate_limit/` | Distributed token bucket per source and key tier; never exceed documented limits; in-process fallback when Redis is unset |
 | `cache/` | TTL from registry; `no-store` for licensed content; per-tenant namespace for T5 |
 | `auth/` | Env or vault; OAuth2 client credentials with refresh; SMART backend JWT; never log secrets |
@@ -99,6 +101,9 @@ implemented.
   truth. Docs 03/04 and server tables are generated from them (D15).
 - One row per source: id, server, base_url, docs_url, auth, what, probe, tier,
   route, rate_limit, cost, status, last_verified_at.
+- Optional per-source `http:` block supplies timeout, retry and circuit-breaker
+  policy to `shared/http_client`; documented defaults apply when it is absent.
+  It does not change `status` or activate a source.
 - `status != active` means the source is invisible at runtime.
 - No secret values in the registry; only env var names and acquisition steps.
 - Every new env var also goes in `.env.example`.
@@ -135,7 +140,8 @@ Follow `../clinical-intelligence-project-tracker/docs/10-adding-a-source.md`:
 
 ## 9. Testing and definition of done
 
-- Unit tests on recorded fixtures (respx); no live calls in unit tests.
+- Unit tests use `httpx.MockTransport` for `shared/http_client` (MCP-1.2) and
+  recorded fixtures (`respx`) for adapters; no live calls in unit tests.
 - Contract tests for manifests and tool schemas.
 - Live probe in nightly CI; a failed probe opens an issue or updates the
   registry status.

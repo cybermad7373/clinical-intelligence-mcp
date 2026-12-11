@@ -1,7 +1,8 @@
-"""Async HTTP client ports shared by CIP MCP servers.
+"""Async HTTP client shared by CIP MCP servers (MCP-1.2).
 
-Interface-level placeholders for MCP-0.2 (M22). No network calls, vendor SDKs
-or cloud integrations are implemented here.
+The ports below were introduced by MCP-0.2 (M22). MCP-1.2 adds a concrete async
+``httpx`` implementation with a contact User-Agent, registry timeouts and
+retries, a per-host circuit breaker and an HTTPS egress allow-list.
 """
 
 from __future__ import annotations
@@ -31,12 +32,13 @@ class TimeoutPolicy:
 
 @dataclass(frozen=True, slots=True)
 class RetryPolicy:
-    """Retry rules from docs/09: jittered 429/5xx retries, at most three attempts."""
+    """Retry rules: jittered 408/429/5xx retries, at most three attempts."""
 
     max_attempts: int = 3
     backoff_seconds: float = 0.5
     jitter: bool = True
     honour_retry_after: bool = True
+    retry_post: bool = False
 
 
 @runtime_checkable
@@ -91,3 +93,48 @@ class EgressAllowList(Protocol):
     """Only registry ``base_url`` hosts may be called."""
 
     def is_allowed(self, url: str) -> bool: ...
+
+
+from shared.http_client.breaker import (  # noqa: E402
+    BreakerPolicy,
+    CircuitBreakerRegistry,
+    ProbeLease,
+)
+from shared.http_client.client import HostAllowList, HttpxHttpClient  # noqa: E402
+from shared.http_client.errors import (  # noqa: E402
+    ErrorKind,
+    HttpConfigurationError,
+    HttpError,
+)
+from shared.http_client.factory import RegistryHttpClientFactory  # noqa: E402
+from shared.http_client.policy import (  # noqa: E402
+    SourceHttpPolicy,
+    build_user_agent,
+    parse_retry_after,
+    to_httpx_timeout,
+)
+from shared.http_client.registry import load_source_policies  # noqa: E402
+
+__all__ = [
+    "BreakerPolicy",
+    "CircuitBreakerRegistry",
+    "EgressAllowList",
+    "ErrorKind",
+    "HostAllowList",
+    "HttpClient",
+    "HttpClientFactory",
+    "HttpConfigurationError",
+    "HttpError",
+    "HttpMethod",
+    "HttpResponse",
+    "HttpxHttpClient",
+    "ProbeLease",
+    "RegistryHttpClientFactory",
+    "RetryPolicy",
+    "SourceHttpPolicy",
+    "TimeoutPolicy",
+    "build_user_agent",
+    "load_source_policies",
+    "parse_retry_after",
+    "to_httpx_timeout",
+]

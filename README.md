@@ -9,16 +9,20 @@ Owner: Dharshini. Reviewer: Gopikasri.
 
 ## Status
 
-MCP-0.2 scaffold is implemented on `feat/MCP-0.2-mcp-scaffold`; `dev` is the
-base branch. `servers/s02_literature/server.py` exposes only the `health` tool;
-PubMed ESearch/EFetch and the v0.1 tools below are future work. Only the `s01`,
-`s03` and `s08` `server.py` files remain empty placeholders.
+MCP-0.2 scaffold and the MCP-1.2 shared HTTP client are implemented on
+`feat/MCP-1.2-http-client`; `dev` is the base branch.
+`servers/s02_literature/server.py` exposes only the `health` tool; PubMed
+ESearch/EFetch and the v0.1 tools below are future work. Only the `s01`, `s03`
+and `s08` `server.py` files remain empty placeholders.
 
-The nine `shared/` packages (`auth`, `cache`, `http_client`, `math_engine`,
-`pagination`, `provenance`, `rate_limit`, `schemas`, `testing`) contain
-interface-level placeholders only (M22); `shared/telemetry/` is excluded from
-the POC. `registry/sources.yaml`, `registry/credentials.yaml`,
-`scripts/probe_endpoints.py`, `tests/` and `pyproject.toml` exist.
+`shared/http_client` now provides an async `httpx` client with the contact
+User-Agent, registry timeouts and retries, an HTTPS host/port egress allow-list,
+typed errors and a per-host circuit breaker. The other eight `shared/` packages
+(`auth`, `cache`, `math_engine`, `pagination`, `provenance`, `rate_limit`,
+`schemas`, `testing`) still contain interface-level placeholders only (M22);
+`shared/telemetry/` is excluded from the POC. `registry/sources.yaml`,
+`registry/credentials.yaml`, `scripts/probe_endpoints.py`, `tests/` and
+`pyproject.toml` exist.
 `scripts/probe_endpoints.py` validates registry configuration only and makes no
 network requests. `--validate-only` exits with code 0 on success; without it the
 script exits with code 3 because network probing is deferred. `scripts/build_docs.py`
@@ -58,10 +62,10 @@ section 7.
 
 Python 3.13.
 
-- Runtime: official MCP SDK (FastMCP), Pydantic v2, PyYAML.
+- Runtime: official MCP SDK (FastMCP), Pydantic v2, PyYAML, HTTPX.
 - Development: pytest, Ruff, Mypy.
-- Deferred until the implementing phase: HTTPX (`shared/http_client`),
-  NumPy/SciPy/Statsmodels (derived tools) and respx (adapter tests).
+- Deferred until the implementing phase: NumPy/SciPy/Statsmodels (derived
+  tools) and respx (adapter tests). MCP-1.2 tests use `httpx.MockTransport`.
 - Redis is excluded from the current POC scope.
 
 ## Target layout
