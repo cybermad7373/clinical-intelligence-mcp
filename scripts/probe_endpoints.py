@@ -10,8 +10,9 @@ because network probing is deferred.
 
 Actual HTTP probing is deliberately not implemented yet. It must go through
 shared.http_client, because AGENTS.md section 4 forbids adapters and scripts
-from calling httpx directly. When that module defines an interface, implement
-run_probes() below; the rest of the CLI is already in place.
+from calling httpx directly. shared.http_client now provides the async client,
+registry policy, retries and per-host breaker; implement run_probes() below when
+network probing enters scope. The rest of the CLI is already in place.
 
 Documented probe result categories (docs/04-endpoint-test-results.md):
     ok            answered correctly (HTTP 200 with the expected payload)

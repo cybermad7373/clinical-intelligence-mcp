@@ -2,11 +2,14 @@
 
 Local setup and workflow for the MCP repository. Read `AGENTS.md` first.
 
-Last updated: 2026-12-09
+Last updated: 2026-12-11
 
 ## 1. Current state
 
-MCP-0.2 scaffold is implemented on `feat/MCP-0.2-mcp-scaffold`. Only
+MCP-0.2 scaffold is merged on `dev` (`e0021c4`). MCP-1.2 is implemented on
+`feat/MCP-1.2-http-client`: `shared/http_client` now provides the async `httpx`
+client, contact User-Agent, registry timeouts and retries, HTTPS host/port
+allow-list, typed errors and a per-host circuit breaker. Only
 `servers/s02_literature/server.py` has a `health` tool; PubMed ESearch/EFetch is
 future work. `requirements.txt` is `-e .`; the `s01`, `s03` and `s08` `server.py`
 files remain 0 bytes.
@@ -25,8 +28,20 @@ MCP-0.2 acceptance (scaffold complete; local validation passed):
 - [x] `pyproject.toml` with runtime and dev dependencies
 - [x] A `health` tool that returns the envelope
 
+MCP-1.2 acceptance (implementation complete; local validation passed):
+
+- [x] Async `httpx` client implementing the existing `HttpClient` protocol
+- [x] User-Agent `CIP/<version> (mailto:<CIP_CONTACT_EMAIL>)`; missing contact
+      fails fast
+- [x] Registry-backed timeouts, retries and per-host circuit breaker
+- [x] `408`/`429`/`5xx` retries with jitter, maximum 3 attempts, `Retry-After`
+      honoured
+- [x] HTTPS egress allow-list restricted to registry hosts and ports
+- [x] Typed error mapping and redacted query strings; no secrets in messages
+- [x] Offline tests with `httpx.MockTransport`; no network calls
+
 Local validation on Python 3.13: `ruff check .` passed, `mypy shared servers`
-passed (33 source files) and `pytest` passed (32 tests). The CI workflow has not
+passed (39 source files) and `pytest` passed (123 tests). The CI workflow has not
 run on GitHub yet.
 
 `scripts/build_docs.py` is deferred and is not part of this scaffold. The CI
@@ -95,11 +110,11 @@ and which variable receives it, not the key itself.
 
 - Async `httpx` only. Never `requests`; PMC returns 403 to it.
 - User-Agent: `CIP/<version> (mailto:<CIP_CONTACT_EMAIL>)`.
-- Timeouts, retries and breakers from the registry. Retry 429/5xx with jitter,
-  honour `Retry-After`, maximum 3 attempts.
+- Timeouts, retries and breakers from the registry. Retry 408/429/5xx with
+  jitter, honour `Retry-After`, maximum 3 attempts.
 - Rate limits from the registry; never exceed documented limits.
 - Cache TTL from the registry; `no-store` for licensed content.
-- Egress allow-list: only hosts in the registry.
+- Egress allow-list: only hosts and ports in the registry.
 - Pagination adapter per source family; no ad-hoc loops in tools.
 - Normalise to the canonical schema; missing fields become "Not reported".
 - Return the envelope with provenance, SHA-256, warnings and `partial`.
@@ -107,7 +122,8 @@ and which variable receives it, not the key itself.
 
 ## 7. Testing
 
-- Unit tests with recorded fixtures (`respx`); no live calls.
+- Unit tests use `httpx.MockTransport` for the shared HTTP client (MCP-1.2) and
+  recorded fixtures (`respx`) for adapters; no live calls.
 - Contract tests for each manifest and tool schema.
 - Formula reference vectors for derived tools; 100% concordance.
 - Nightly live probe; record results in `registry/probe_results.json`.

@@ -11,6 +11,9 @@
 #   - `last_verified_at: null` until a real probe succeeds
 #   - `probe` is a literal "METHOD URL" string; environment variables such as
 #     CIP_CONTACT_EMAIL are not substituted by scripts/probe_endpoints.py
+#   - the optional `http:` block supplies timeout, retry and circuit-breaker
+#     policy to shared/http_client (MCP-1.2). Values shown are the documented
+#     defaults; probe validation ignores the block.
 
 sources:
   - id: eutils
@@ -31,3 +34,17 @@ sources:
     cost: free
     status: pending
     last_verified_at: null
+    http:
+      timeout:
+        connect_seconds: 5
+        read_seconds: 30
+        write_seconds: 10
+        pool_seconds: 5
+      retry:
+        max_attempts: 3
+        backoff_seconds: 0.5
+        jitter: true
+        honour_retry_after: true
+      breaker:
+        failure_threshold: 5
+        reset_after_seconds: 30
