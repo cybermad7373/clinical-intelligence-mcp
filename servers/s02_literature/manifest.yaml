@@ -1,0 +1,100 @@
+# servers/s02_literature/manifest.yaml
+# MCP-0.2 scaffold. Declares only the `health` tool; no PubMed tools.
+# Field set follows TRD 7.3. Schemas use JSON Schema Draft 2020-12.
+# `class: P` is a recorded scaffold exception: TRD 7.2 defines P as a
+# one-to-one source wrapper, which `health` is not (see DECISIONS.md M16).
+
+tools:
+  - name: health
+    description: >-
+      Return the s02_literature server health status in the universal
+      response envelope.
+    version: "0.1.0"
+    class: P
+    input_schema:
+      $schema: https://json-schema.org/draft/2020-12/schema
+      type: object
+      properties: {}
+      additionalProperties: false
+    output_schema:
+      $schema: https://json-schema.org/draft/2020-12/schema
+      type: object
+      required:
+        - data
+        - provenance
+        - derivation
+        - warnings
+        - partial
+      properties:
+        data:
+          type: object
+          required:
+            - server
+            - status
+          properties:
+            server:
+              type: string
+              const: s02_literature
+            status:
+              type: string
+              const: healthy
+        provenance:
+          type: object
+          required:
+            - source_name
+            - source_record_id
+            - source_url
+            - retrieved_at
+            - source_updated_at
+            - license_class
+            - payload_sha256
+          properties:
+            source_name:
+              type: string
+            source_record_id:
+              type: string
+            source_url:
+              type: string
+            retrieved_at:
+              type: string
+            source_updated_at:
+              type: string
+            license_class:
+              type: string
+            payload_sha256:
+              type: string
+        derivation:
+          type: object
+          required:
+            - method
+            - inputs
+            - formula_ref
+            - confidence
+          properties:
+            method:
+              type: [string, "null"]
+            inputs:
+              type: array
+              items: {}
+            formula_ref:
+              type: [string, "null"]
+            confidence:
+              type: [number, "null"]
+        warnings:
+          type: array
+          items:
+            type: string
+        partial:
+          type: boolean
+      additionalProperties: false
+    permission_class: read
+    scope_requirements: []
+    timeout: 5
+    retry_policy: none
+    rate_limit: none
+    cost_class: low
+    cache_policy: "off"
+    provenance_profile: none
+    licence_requirements: []
+    error_contract: []
+    ui_hints: {}

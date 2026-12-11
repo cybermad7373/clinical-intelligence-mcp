@@ -2,32 +2,40 @@
 
 Local setup and workflow for the MCP repository. Read `AGENTS.md` first.
 
-Last updated: 2026-12-04
+Last updated: 2026-12-09
 
 ## 1. Current state
 
-The structure merge (PR #1) introduced placeholder files. `requirements.txt` and
-`servers/s01|s02|s03|s08/server.py` are still empty. There is no working code,
-`shared/`, `registry/`, `manifests/`, `scripts/`, `tests/`, `pyproject.toml` or
-`.env.example`. Complete MCP-0.2 before running anything.
+MCP-0.2 scaffold is implemented on `feat/MCP-0.2-mcp-scaffold`. Only
+`servers/s02_literature/server.py` has a `health` tool; PubMed ESearch/EFetch is
+future work. `requirements.txt` is `-e .`; the `s01`, `s03` and `s08` `server.py`
+files remain 0 bytes.
 
-MCP-0.2 acceptance (partially done - only the structure merge exists):
+MCP-0.2 acceptance (scaffold complete; local validation passed):
 
-- [x] A top-level `README.md`, `requirements.txt` and placeholder `server.py`
-      files for s01, s02, s03 and s08 (all empty)
-- [ ] `shared/` modules with the interfaces from `docs/09-shared-library.md`
-- [ ] `servers/s02_literature/` skeleton: `tools/`, `adapters/`, `schemas/`,
+- [x] `README.md`, `requirements.txt` (`-e .`) and placeholder `server.py` files
+      for s01, s03 and s08; s02 implements `health`
+- [x] `shared/` interface-level placeholders for the nine packages from
+      `docs/09-shared-library.md` (M22); `shared/telemetry/` excluded
+- [x] `servers/s02_literature/` skeleton: `tools/`, `adapters/`, `schemas/`,
       `manifest.yaml`, `tests/`
-- [ ] `registry/sources.yaml`, `registry/credentials.yaml`
-- [ ] `scripts/probe_endpoints.py` and `.env.example`
-- [ ] `pyproject.toml` with runtime and dev dependencies
-- [ ] A health tool that returns the envelope
+- [x] `registry/sources.yaml`, `registry/credentials.yaml`
+- [x] `scripts/probe_endpoints.py` (registry validation only; `--validate-only`
+      exits 0, default exits 3) and `.env.example`
+- [x] `pyproject.toml` with runtime and dev dependencies
+- [x] A `health` tool that returns the envelope
 
-MCP-0.3 adds CI (ruff, mypy, pytest) and the nightly probe workflow.
+Local validation on Python 3.13: `ruff check .` passed, `mypy shared servers`
+passed (33 source files) and `pytest` passed (32 tests). The CI workflow has not
+run on GitHub yet.
+
+`scripts/build_docs.py` is deferred and is not part of this scaffold. The CI
+workflow (`.github/workflows/ci.yml`) exists for pull requests and pushes to
+`dev`; MCP-0.3 adds the nightly probe workflow and records the first GitHub run.
 
 ## 2. Prerequisites
 
-- Python 3.12
+- Python 3.13
 - Git
 - Corporate CA bundle for pip and TLS
 - Network access to `eutils.ncbi.nlm.nih.gov` (or run the probe in GitHub Actions)
@@ -48,17 +56,20 @@ Copy-Item .env.example .env
 | Purpose | Command |
 |---|---|
 | Install | `pip install -e ".[dev]"` |
-| Probe one server | `python scripts\probe_endpoints.py --server s02_literature` |
-| Probe one source | `python scripts\probe_endpoints.py --only <source-id>` |
+| Validate registry | `python scripts\probe_endpoints.py --validate-only` |
+| Probe one server | `python scripts\probe_endpoints.py --server s02_literature` (deferred; exits 3) |
+| Probe one source | `python scripts\probe_endpoints.py --only <source-id>` (deferred; exits 3) |
 | Regenerate docs | `python scripts\build_docs.py` |
 | Run s02 over STDIO | `python -m servers.s02_literature.server` |
 | Lint | `ruff check .` |
 | Types | `mypy shared servers` |
 | Tests | `pytest` |
-| Contract tests | `pytest tests/contract` |
+| Contract tests | `pytest servers/s02_literature/tests` |
 
-The probe and docs generator are created by MCP-0.2. Until then these commands
-fail; do not invent alternatives.
+`probe_endpoints.py` validates registry configuration only and makes no network
+requests. `--validate-only` exits 0 on success; without it the script exits 3
+because network probing is deferred. `build_docs.py` is deferred. Do not invent
+alternatives.
 
 ## 5. Environment
 
@@ -71,7 +82,7 @@ Known variables. Add every new name to `.env.example` and the registry.
 | `CIP_CONTACT_EMAIL` | Contact in the User-Agent on every call (Q7) |
 | `CIP_NCBI_API_KEY` | NCBI E-utilities key (MCP-0.1) |
 | `CIP_NCBI_EMAIL` | Contact email for NCBI |
-| `CIP_UPSTASH_REDIS_URL` | Distributed cache and rate-limit counters |
+| `CIP_UPSTASH_REDIS_URL` | Future/platform-level (P1): distributed cache and rate-limit counters. Excluded from the current POC scope |
 | `CIP_AACT_HOST`, `CIP_AACT_USER`, `CIP_AACT_PASSWORD` | AACT account |
 | `CIP_OPENFDA_API_KEY` | openFDA key when used |
 | `CIP_OPENALEX_API_KEY` | OpenAlex key when used |
@@ -106,7 +117,9 @@ and which variable receives it, not the key itself.
 
 ## 8. CI and deployment
 
-- CI: ruff, mypy, pytest on every PR; nightly probe workflow.
+- CI: `.github/workflows/ci.yml` runs ruff, mypy and pytest for pull requests and
+  pushes to `dev`; it has not run on GitHub yet. The nightly probe workflow is
+  still future work.
 - P0: tools run in-process inside the backend; the package is installed from a
   pinned tag.
 - P1: streamable HTTP with mTLS, tool allow-lists, origin validation.

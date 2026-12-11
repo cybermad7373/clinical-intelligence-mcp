@@ -1,0 +1,33 @@
+# registry/sources.yaml
+# Source of truth for S02 Literature sources. MCP-0.2 scaffold: eutils only.
+#
+# Documented: field names follow AGENTS.md section 6; values come from
+# docs/03-base-urls-and-api-keys.md and docs/04-endpoint-test-results.md.
+#
+# PROPOSED CONVENTIONS (no example or file schema is documented):
+#   - the top-level `sources:` list shape
+#   - `status: pending`  (only `active` is documented; any non-active value
+#     keeps the source invisible at runtime)
+#   - `last_verified_at: null` until a real probe succeeds
+#   - `probe` is a literal "METHOD URL" string; environment variables such as
+#     CIP_CONTACT_EMAIL are not substituted by scripts/probe_endpoints.py
+
+sources:
+  - id: eutils
+    server: s02_literature
+    base_url: https://eutils.ncbi.nlm.nih.gov/entrez/eutils
+    docs_url: https://www.ncbi.nlm.nih.gov/books/NBK25501/
+    auth: key-optional
+    what: PubMed and Entrez E-utilities for search, summary and fetch
+    # `tool=` matches registry/credentials.yaml (tool=cip). `email=` is
+    # intentionally omitted: `probe` is a literal "METHOD URL" string and the
+    # probe script performs no environment substitution, so a CIP_CONTACT_EMAIL
+    # placeholder would be sent verbatim. Add `email=<resolved value>` only once
+    # Q7 supplies the shared mailbox and the probe can substitute it safely.
+    probe: "GET https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esearch.fcgi?db=pubmed&term=asthma&retmode=json&retmax=1&tool=cip"
+    tier: T1
+    route: live-api
+    rate_limit: "3 req/s without key; 10 req/s with key"
+    cost: free
+    status: pending
+    last_verified_at: null

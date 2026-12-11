@@ -4,7 +4,7 @@ Read the workspace root `../AGENTS.md` first. This file adds MCP-specific rules.
 The root wins on boundaries, security and cross-repo sequencing; this file wins
 on local commands and source-integration conventions.
 
-Last updated: 2026-12-04
+Last updated: 2026-12-09
 
 ## 1. Mission and ownership
 
@@ -17,16 +17,23 @@ and fixtures); Dharshini owns MCP-0.2/0.3 (scaffold and CI).
 
 ## 2. Current state
 
-- Branch `dev`; structure merge from PR #1 is present.
-- The merge introduced placeholder files. `requirements.txt` and
-  `servers/s01_trial_registry/server.py`, `s02_literature/server.py`,
-  `s03_evidence_guidelines/server.py`, `s08_terminology/server.py` are still
-  0 bytes. This README now documents the repository.
-- There is no `shared/`, `registry/`, `manifests/`, `scripts/`, `tests/`,
-  `pyproject.toml`, `.env.example` or CI yet. Nothing runs.
-- MCP-0.2 completes the layout; MCP-0.3 adds CI and the nightly probe.
-- Do not invent alternative paths or a different framework. The target layout is
-  in `../docs/01-approach.md` section 6.
+- Branch `feat/MCP-0.2-mcp-scaffold`; `dev` is the base branch.
+- `servers/s02_literature/server.py` implements only the `health` tool. PubMed
+  ESearch/EFetch is future work. `requirements.txt` is `-e .`; the `s01`, `s03`
+  and `s08` `server.py` files remain 0 bytes.
+- The nine `shared/` packages contain interface-level placeholders only (M22);
+  `shared/telemetry/` is excluded from the POC.
+- `registry/`, `scripts/probe_endpoints.py`, `tests/`, `pyproject.toml` and
+  `.env.example` exist. The probe validates registry configuration only and
+  makes no network requests. `--validate-only` exits 0 on success; without it
+  the script exits 3 because network probing is deferred. `build_docs.py` is
+  deferred. A GitHub Actions CI workflow (`.github/workflows/ci.yml`) now exists
+  for pull requests and pushes to `dev`, but it has not run on GitHub yet.
+  `manifests/` and the nightly live probe are still future work.
+- MCP-0.3 completes GitHub execution of the CI workflow and adds the nightly
+  probe. Do not invent alternative paths or a different framework. The target
+  layout is in
+  `../clinical-intelligence-project-tracker/docs/01-approach.md` section 6.
 
 ## 3. Boundaries (hard)
 
@@ -81,6 +88,11 @@ Each server: `server.py`, `tools/`, `adapters/`, `schemas/`, `manifest.yaml`,
 | `telemetry/` | One OTel span per tool call: server, tool, source, latency, status, cache hit, tenant |
 | `testing/` | Fixture recorder/replayer, contract harness, drift probe |
 
+The `rate_limit/` Redis fallback and the `telemetry/` row describe the broader
+platform target. Both are excluded from the current POC scope (M22):
+`shared/telemetry/` is not part of MCP-0.2 and no Redis integration is
+implemented.
+
 ## 6. Registry rules
 
 - `registry/sources.yaml` and `registry/credentials.yaml` are the source of
@@ -97,7 +109,7 @@ Each server: `server.py`, `tools/`, `adapters/`, `schemas/`, `manifest.yaml`,
 python -m venv .venv
 .venv\Scripts\Activate.ps1
 pip install -e ".[dev]"
-python scripts\probe_endpoints.py --server s02_literature
+python scripts\probe_endpoints.py --validate-only --server s02_literature
 python scripts\build_docs.py
 python -m servers.s02_literature.server
 ruff check .
@@ -105,8 +117,9 @@ mypy shared servers
 pytest
 ```
 
-Until the scaffold exists, these commands fail. Do not substitute a different
-entry point.
+`build_docs.py` is deferred. With `--validate-only` the probe command validates
+the registry and exits 0; without the flag it exits 3 because network probing is
+deferred. Do not substitute a different entry point.
 
 ## 8. Adding a source
 

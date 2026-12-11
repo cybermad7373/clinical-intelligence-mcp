@@ -1,0 +1,58 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "clinical-intelligence-mcp"
+version = "0.1.0"
+description = "Source integration layer for the Clinical Intelligence Platform (CIP)"
+readme = "README.md"
+requires-python = ">=3.13"
+
+# Runtime dependencies documented in README.md and
+# ../clinical-intelligence-project-tracker/docs/11-deployment-architecture.md.
+dependencies = [
+    "mcp>=1.10,<2",
+    "pydantic>=2",
+    "PyYAML",
+]
+
+[project.optional-dependencies]
+# Deferred until their implementing phase. MCP-0.2 ships only what the
+# scaffold uses (M22), so these are not declared as current dependencies:
+#   http     = ["httpx"]                          # shared/http_client (MCP-0.1)
+#   stats    = ["numpy", "scipy", "statsmodels"]  # derived tools
+#   fixtures = ["respx"]                          # adapter HTTP tests
+
+# Development and test tooling documented in README.md and DEVELOPMENT.md.
+dev = [
+    "pytest",
+    "ruff",
+    "mypy",
+    "jsonschema",
+]
+
+[tool.setuptools.packages.find]
+include = ["shared*", "servers*"]
+
+[tool.ruff]
+target-version = "py313"
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]
+
+[tool.mypy]
+python_version = "3.13"
+files = ["shared", "servers"]
+warn_unused_configs = true
+
+# `jsonschema` (dev) and `yaml` (PyYAML, runtime) ship no type stubs in this
+# environment. Treat them as untyped instead of failing the type check.
+[[tool.mypy.overrides]]
+module = ["jsonschema", "yaml"]
+ignore_missing_imports = true
+
+[tool.pytest.ini_options]
+testpaths = ["tests", "servers"]
+norecursedirs = [".venv", "venv", "build", "dist"]
