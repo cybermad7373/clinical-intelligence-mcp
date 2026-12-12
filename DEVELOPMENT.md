@@ -2,17 +2,19 @@
 
 Local setup and workflow for the MCP repository. Read `AGENTS.md` first.
 
-Last updated: 2026-12-11
+Last updated: 2026-12-12
 
 ## 1. Current state
 
-MCP-0.2 scaffold is merged on `dev` (`e0021c4`). MCP-1.2 is implemented on
-`feat/MCP-1.2-http-client`: `shared/http_client` now provides the async `httpx`
-client, contact User-Agent, registry timeouts and retries, HTTPS host/port
-allow-list, typed errors and a per-host circuit breaker. Only
-`servers/s02_literature/server.py` has a `health` tool; PubMed ESearch/EFetch is
-future work. `requirements.txt` is `-e .`; the `s01`, `s03` and `s08` `server.py`
-files remain 0 bytes.
+MCP-0.2 scaffold (`e0021c4`) and MCP-1.2 shared HTTP client (PR #4, `2fcd6da`)
+are merged on `dev`. MCP-1.3/MCP-1.4 work is on
+`feat/MCP-1.3-literature-server`: `shared/http_client` provides the async
+`httpx` client, contact User-Agent, registry timeouts and retries, HTTPS
+host/port allow-list, typed errors and a per-host circuit breaker;
+`shared/provenance` adds a raw-bytes SHA-256 hasher and provenance/envelope
+builders. Only `servers/s02_literature/server.py` has a `health` tool; PubMed
+ESearch/EFetch is future work. `requirements.txt` is `-e .`; the `s01`, `s03` and
+`s08` `server.py` files remain 0 bytes.
 
 MCP-0.2 acceptance (scaffold complete; local validation passed):
 
@@ -40,9 +42,30 @@ MCP-1.2 acceptance (implementation complete; local validation passed):
 - [x] Typed error mapping and redacted query strings; no secrets in messages
 - [x] Offline tests with `httpx.MockTransport`; no network calls
 
+MCP-1.3 acceptance (implementation complete; local validation passed):
+
+- [x] `sha256_hex` hashes raw upstream payload bytes; no canonical JSON
+- [x] `DefaultProvenanceBuilder` fills the TRD 7.4 provenance block and delegates
+      hashing to an injectable `PayloadHasher`
+- [x] `DefaultEnvelopeBuilder` assembles `data`, `provenance`, `derivation`,
+      `warnings` and `partial`
+- [x] Blank required metadata becomes "Not reported"; `source_updated_at=None`
+      is preserved
+- [x] Existing MCP-0.2 protocols and dataclasses preserved; the pending
+      `cip-contracts` models (MCP-1.1) are not redefined (M25)
+- [x] Offline unit tests for hashing, envelope construction, missing metadata
+      and edge cases
+
+MCP-1.4 acceptance (skeleton delivered by MCP-0.2; verified on this branch):
+
+- [x] FastMCP app, `health` tool and `manifest.yaml` unchanged
+- [x] Process-level STDIO start smoke test: initialize, `list_tools` and a
+      `health` call
+- [x] Existing `health` contract tests unchanged
+
 Local validation on Python 3.13: `ruff check .` passed, `mypy shared servers`
-passed (39 source files) and `pytest` passed (123 tests). The CI workflow has not
-run on GitHub yet.
+passed (40 source files) and `pytest` passed (147 tests). The CI workflow has
+passed for PR #4; this branch has not been pushed yet.
 
 `scripts/build_docs.py` is deferred and is not part of this scaffold. The CI
 workflow (`.github/workflows/ci.yml`) exists for pull requests and pushes to
@@ -122,8 +145,10 @@ and which variable receives it, not the key itself.
 
 ## 7. Testing
 
-- Unit tests use `httpx.MockTransport` for the shared HTTP client (MCP-1.2) and
-  recorded fixtures (`respx`) for adapters; no live calls.
+- Unit tests use `httpx.MockTransport` for the shared HTTP client (MCP-1.2),
+  pure in-memory tests for provenance (MCP-1.3) and recorded fixtures (`respx`)
+  for adapters; no live calls. The S02 start smoke test spawns the local server
+  over STDIO; it makes no network calls.
 - Contract tests for each manifest and tool schema.
 - Formula reference vectors for derived tools; 100% concordance.
 - Nightly live probe; record results in `registry/probe_results.json`.
@@ -134,8 +159,8 @@ and which variable receives it, not the key itself.
 ## 8. CI and deployment
 
 - CI: `.github/workflows/ci.yml` runs ruff, mypy and pytest for pull requests and
-  pushes to `dev`; it has not run on GitHub yet. The nightly probe workflow is
-  still future work.
+  pushes to `dev`; it passed for PR #4, but this branch has not been pushed. The
+  nightly probe workflow is still future work.
 - P0: tools run in-process inside the backend; the package is installed from a
   pinned tag.
 - P1: streamable HTTP with mTLS, tool allow-lists, origin validation.

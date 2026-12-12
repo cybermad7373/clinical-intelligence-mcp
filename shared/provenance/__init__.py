@@ -1,14 +1,24 @@
-"""Provenance and envelope ports shared by CIP MCP servers.
+"""Provenance and envelope builders shared by CIP MCP servers.
 
-Interface-level placeholders for MCP-0.2 (M22). The envelope shape follows TRD
-section 7.4; hashing is declared as a port, not implemented here.
+MCP-0.2 (M22) introduced these types and protocols as interface-level
+placeholders. MCP-1.3 adds a minimal concrete implementation: a SHA-256 payload
+hasher plus builders for the provenance block and the universal response
+envelope (TRD section 7.4).
+
+The pending ``cip-contracts`` models (MCP-1.1) are intentionally not defined
+here. The dataclasses below remain the MCP-0.2 ports and may later be replaced
+by, or re-export, the published contract models; see DECISIONS.md M25.
 """
 
 from __future__ import annotations
 
+import hashlib
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Any, Protocol, TypedDict, runtime_checkable
+
+NOT_REPORTED = "Not reported"
+"""AGENTS.md sentinel for fields with no upstream source value."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -81,3 +91,105 @@ class EnvelopeBuilder(Protocol):
         warnings: Sequence[str] = (),
         partial: bool = False,
     ) -> Envelope: ...
+
+
+def sha256_hex(payload: bytes) -> str:
+    """Return the lowercase hex SHA-256 digest of raw upstream payload bytes.
+
+    Hashing operates on the bytes exactly as received. Payloads are never
+    re-serialised or canonicalised first, so the digest identifies the raw
+    upstream response and changes if the source changes its representation.
+    """
+
+    return hashlib.sha256(payload).hexdigest()
+
+
+@dataclass(frozen=True, slots=True)
+class Sha256PayloadHasher:
+    """Concrete :class:`PayloadHasher` backed by :func:`sha256_hex`."""
+
+    def sha256(self, payload: bytes) -> str:
+        return sha256_hex(payload)
+
+
+def _reported(value: str) -> str:
+    """Return ``value`` unchanged, or the sentinel when it is blank."""
+
+    return value if value.strip() else NOT_REPORTED
+
+
+def _optional_reported(value: str | None) -> str | None:
+    """Preserve ``None``; substitute the sentinel only for a blank string."""
+
+    return None if value is None else _reported(value)
+
+
+@dataclass(frozen=True, slots=True)
+class DefaultProvenanceBuilder:
+    """Build a :class:`Provenance` block and hash the raw source payload.
+
+    Blank required metadata becomes ``"Not reported"`` per AGENTS.md.
+    ``source_updated_at`` keeps its declared ``str | None`` type: ``None`` means
+    the source did not report an update time, while a blank string is treated
+    as missing metadata.
+    """
+
+    hasher: PayloadHasher = field(default_factory=Sha256PayloadHasher)
+
+    def build(
+        self,
+        *,
+        source_name: str,
+        source_record_id: str,
+        source_url: str,
+        retrieved_at: str,
+        source_updated_at: str | None,
+        license_class: str,
+        payload: bytes,
+    ) -> Provenance:
+        return Provenance(
+            source_name=_reported(source_name),
+            source_record_id=_reported(source_record_id),
+            source_url=_reported(source_url),
+            retrieved_at=_reported(retrieved_at),
+            source_updated_at=_optional_reported(source_updated_at),
+            license_class=_reported(license_class),
+            payload_sha256=self.hasher.sha256(payload),
+        )
+
+
+class DefaultEnvelopeBuilder:
+    """Assemble the universal response envelope from TRD section 7.4."""
+
+    def build(
+        self,
+        *,
+        data: Any,
+        provenance: Provenance,
+        derivation: Derivation,
+        warnings: Sequence[str] = (),
+        partial: bool = False,
+    ) -> Envelope:
+        envelope: Envelope = {
+            "data": data,
+            "provenance": provenance,
+            "derivation": derivation,
+            "warnings": list(warnings),
+            "partial": partial,
+        }
+        return envelope
+
+
+__all__ = [
+    "NOT_REPORTED",
+    "DefaultEnvelopeBuilder",
+    "DefaultProvenanceBuilder",
+    "Derivation",
+    "Envelope",
+    "EnvelopeBuilder",
+    "PayloadHasher",
+    "Provenance",
+    "ProvenanceBuilder",
+    "Sha256PayloadHasher",
+    "sha256_hex",
+]

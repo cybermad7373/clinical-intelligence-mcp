@@ -4,7 +4,7 @@ Read the workspace root `../AGENTS.md` first. This file adds MCP-specific rules.
 The root wins on boundaries, security and cross-repo sequencing; this file wins
 on local commands and source-integration conventions.
 
-Last updated: 2026-12-11
+Last updated: 2026-12-12
 
 ## 1. Mission and ownership
 
@@ -17,24 +17,28 @@ and fixtures); Dharshini owns MCP-0.2/0.3 (scaffold and CI).
 
 ## 2. Current state
 
-- Branch `feat/MCP-1.2-http-client`; `dev` is the base branch.
+- Branch `feat/MCP-1.3-literature-server`; `dev` is the base branch. MCP-0.2
+  (`e0021c4`) and MCP-1.2 (PR #4, `2fcd6da`) are merged on `dev`.
 - `servers/s02_literature/server.py` implements only the `health` tool. PubMed
   ESearch/EFetch is future work. `requirements.txt` is `-e .`; the `s01`, `s03`
-  and `s08` `server.py` files remain 0 bytes.
+  and `s08` `server.py` files remain 0 bytes. A process-level STDIO start smoke
+  test exists alongside the `health` contract tests.
 - `shared/http_client` is implemented for MCP-1.2 (async `httpx`, registry
   policy, retries, per-host circuit breaker, HTTPS host/port allow-list and
-  typed errors). The other eight `shared/` packages contain interface-level
-  placeholders only (M22); `shared/telemetry/` is excluded from the POC.
+  typed errors). `shared/provenance` is implemented for MCP-1.3 (raw-bytes
+  SHA-256 hasher, provenance and envelope builders; M25). The other seven
+  `shared/` packages contain interface-level placeholders only (M22);
+  `shared/telemetry/` is excluded from the POC.
 - `registry/`, `scripts/probe_endpoints.py`, `tests/`, `pyproject.toml` and
   `.env.example` exist. The probe validates registry configuration only and
   makes no network requests. `--validate-only` exits 0 on success; without it
   the script exits 3 because network probing is deferred. `build_docs.py` is
-  deferred. A GitHub Actions CI workflow (`.github/workflows/ci.yml`) now exists
-  for pull requests and pushes to `dev`, but it has not run on GitHub yet.
-  `manifests/` and the nightly live probe are still future work.
-- MCP-0.3 completes GitHub execution of the CI workflow and adds the nightly
-  probe. Do not invent alternative paths or a different framework. The target
-  layout is in
+  deferred. A GitHub Actions CI workflow (`.github/workflows/ci.yml`) runs for
+  pull requests and pushes to `dev` and passed for PR #4; this branch is not yet
+  pushed. `manifests/` and the nightly live probe are still future work.
+- MCP-0.3 makes the CI check required and adds the nightly probe; the workflow's
+  first run passed for PR #4. Do not invent alternative paths or a different
+  framework. The target layout is in
   `../clinical-intelligence-project-tracker/docs/01-approach.md` section 6.
 
 ## 3. Boundaries (hard)

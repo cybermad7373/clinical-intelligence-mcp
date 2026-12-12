@@ -9,18 +9,20 @@ Owner: Dharshini. Reviewer: Gopikasri.
 
 ## Status
 
-MCP-0.2 scaffold and the MCP-1.2 shared HTTP client are implemented on
-`feat/MCP-1.2-http-client`; `dev` is the base branch.
+MCP-0.2 scaffold and the MCP-1.2 shared HTTP client are merged on `dev`. The
+MCP-1.3 provenance builder and MCP-1.4 S02 verification are on
+`feat/MCP-1.3-literature-server`.
 `servers/s02_literature/server.py` exposes only the `health` tool; PubMed
 ESearch/EFetch and the v0.1 tools below are future work. Only the `s01`, `s03`
 and `s08` `server.py` files remain empty placeholders.
 
-`shared/http_client` now provides an async `httpx` client with the contact
+`shared/http_client` provides an async `httpx` client with the contact
 User-Agent, registry timeouts and retries, an HTTPS host/port egress allow-list,
-typed errors and a per-host circuit breaker. The other eight `shared/` packages
-(`auth`, `cache`, `math_engine`, `pagination`, `provenance`, `rate_limit`,
-`schemas`, `testing`) still contain interface-level placeholders only (M22);
-`shared/telemetry/` is excluded from the POC. `registry/sources.yaml`,
+typed errors and a per-host circuit breaker. `shared/provenance` provides a
+raw-bytes SHA-256 hasher plus provenance and envelope builders (MCP-1.3). The
+other seven `shared/` packages (`auth`, `cache`, `math_engine`, `pagination`,
+`rate_limit`, `schemas`, `testing`) still contain interface-level placeholders
+only (M22); `shared/telemetry/` is excluded from the POC. `registry/sources.yaml`,
 `registry/credentials.yaml`, `scripts/probe_endpoints.py`, `tests/` and
 `pyproject.toml` exist.
 `scripts/probe_endpoints.py` validates registry configuration only and makes no
@@ -28,8 +30,8 @@ network requests. `--validate-only` exits with code 0 on success; without it the
 script exits with code 3 because network probing is deferred. `scripts/build_docs.py`
 is deferred and is not part of this scaffold. `manifests/` and the nightly live
 probe are still future work. A GitHub Actions CI workflow
-(`.github/workflows/ci.yml`) now exists for pull requests and pushes to `dev`; it
-has not run on GitHub yet.
+(`.github/workflows/ci.yml`) runs for pull requests and pushes to `dev` and
+passed for PR #4; this branch has not been pushed.
 
 See [PROGRESS.md](PROGRESS.md) and [HANDOFF.md](HANDOFF.md).
 
