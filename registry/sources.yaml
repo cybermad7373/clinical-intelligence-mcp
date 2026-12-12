@@ -14,6 +14,11 @@
 #   - the optional `http:` block supplies timeout, retry and circuit-breaker
 #     policy to shared/http_client (MCP-1.2). Values shown are the documented
 #     defaults; probe validation ignores the block.
+#   - the optional `rate_limit_policy:` block supplies numeric `requests` and
+#     `per_seconds` values plus a shared bucket `group` to shared/rate_limit
+#     (MCP-2.2). `rate_limit` above stays the human-readable value the probe
+#     requires; probe validation ignores the block. A source without the block
+#     has no documented numeric limit and rate limiting fails closed.
 
 sources:
   - id: eutils
@@ -31,6 +36,13 @@ sources:
     tier: T1
     route: live-api
     rate_limit: "3 req/s without key; 10 req/s with key"
+    # MCP-2.2: numeric limits for shared/rate_limit. `group: ncbi` is the bucket
+    # identity, so eutils and (later) pmc_idconv share one NCBI budget.
+    rate_limit_policy:
+      group: ncbi
+      tiers:
+        anonymous: { requests: 3, per_seconds: 1.0 }   # 3 req/s without a key
+        api_key: { requests: 10, per_seconds: 1.0 }    # 10 req/s with a key
     cost: free
     status: pending
     last_verified_at: null

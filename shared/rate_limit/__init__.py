@@ -1,7 +1,8 @@
-"""Distributed rate limiting ports shared by CIP MCP servers.
+"""Token-bucket rate limiting ports and the in-process implementation.
 
-Interface-level placeholders for MCP-0.2 (M22). Limits come from the registry;
-no Redis, Upstash or other cloud integration is implemented here.
+MCP-2.2 ships the ports plus the P0 in-process token bucket; Redis, Upstash and
+other distributed integrations are deferred (DECISIONS.md M26). Limits come from
+``registry/sources.yaml`` and must never be exceeded.
 """
 
 from __future__ import annotations
@@ -20,7 +21,7 @@ class RateLimit:
 
 @dataclass(frozen=True, slots=True)
 class KeyTier:
-    """Rate-limit key: one bucket per source and key tier."""
+    """Rate-limit key: one bucket per limit group and key tier."""
 
     source_id: str
     tier: str
@@ -38,3 +39,32 @@ class RateLimitPolicy(Protocol):
     """Resolves the documented limit for a source and key tier."""
 
     def limit_for(self, key: KeyTier) -> RateLimit: ...
+
+
+# Imported after the definitions above so the submodules can use them without a
+# circular-import failure; see ``shared/http_client/__init__.py`` for the pattern.
+from shared.rate_limit.bucket import InProcessRateLimiter  # noqa: E402
+from shared.rate_limit.registry import (  # noqa: E402
+    ANONYMOUS_TIER,
+    API_KEY_TIER,
+    DEFAULT_REGISTRY_PATH,
+    RateLimitConfigurationError,
+    RegistryRateLimitPolicy,
+    SourceRateLimitPolicy,
+    load_rate_limit_policies,
+)
+
+__all__ = [
+    "ANONYMOUS_TIER",
+    "API_KEY_TIER",
+    "DEFAULT_REGISTRY_PATH",
+    "InProcessRateLimiter",
+    "KeyTier",
+    "RateLimit",
+    "RateLimitConfigurationError",
+    "RateLimitPolicy",
+    "RateLimiter",
+    "RegistryRateLimitPolicy",
+    "SourceRateLimitPolicy",
+    "load_rate_limit_policies",
+]
