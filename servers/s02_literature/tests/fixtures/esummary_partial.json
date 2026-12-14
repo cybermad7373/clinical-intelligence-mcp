@@ -1,0 +1,22 @@
+{
+  "header": {"type": "esummary", "version": "0.3"},
+  "result": {
+    "uids": ["111"],
+    "111": {
+      "uid": "111",
+      "pubdate": "2024 Jan 15",
+      "source": "J Test Med",
+      "authors": [
+        {"name": "Smith J", "authtype": "Author", "clusterid": ""}
+      ],
+      "title": "A test article about asthma therapy.",
+      "fulljournalname": "Journal of Testing Medicine",
+      "articleids": [
+        {"idtype": "pubmed", "idtypen": 1, "value": "111"},
+        {"idtype": "doi", "idtypen": 3, "value": "10.1000/test.111"}
+      ],
+      "pubtype": ["Journal Article"],
+      "elocationid": "doi: 10.1000/test.111"
+    }
+  }
+}

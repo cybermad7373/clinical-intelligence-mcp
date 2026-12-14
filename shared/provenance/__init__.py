@@ -30,7 +30,7 @@ class Provenance:
     source_url: str
     retrieved_at: str
     source_updated_at: str | None
-    license_class: str
+    license_class: str | None
     payload_sha256: str
 
 
@@ -73,7 +73,7 @@ class ProvenanceBuilder(Protocol):
         source_url: str,
         retrieved_at: str,
         source_updated_at: str | None,
-        license_class: str,
+        license_class: str | None,
         payload: bytes,
     ) -> Provenance: ...
 
@@ -104,6 +104,23 @@ def sha256_hex(payload: bytes) -> str:
     return hashlib.sha256(payload).hexdigest()
 
 
+def sha256_parts(*parts: bytes) -> str:
+    """Hash several raw payloads with unambiguous, length-prefixed framing.
+
+    A tool that calls more than one upstream endpoint (for example PubMed
+    ESearch then ESummary) must still expose one ``payload_sha256``. Each part
+    is framed as an 8-byte big-endian length followed by the bytes, so
+    ``("a", "bc")`` and ``("ab", "c")`` produce different digests. The digest is
+    the SHA-256 of the concatenated frames, in call order.
+    """
+
+    digest = hashlib.sha256()
+    for part in parts:
+        digest.update(len(part).to_bytes(8, "big"))
+        digest.update(part)
+    return digest.hexdigest()
+
+
 @dataclass(frozen=True, slots=True)
 class Sha256PayloadHasher:
     """Concrete :class:`PayloadHasher` backed by :func:`sha256_hex`."""
@@ -129,9 +146,9 @@ class DefaultProvenanceBuilder:
     """Build a :class:`Provenance` block and hash the raw source payload.
 
     Blank required metadata becomes ``"Not reported"`` per AGENTS.md.
-    ``source_updated_at`` keeps its declared ``str | None`` type: ``None`` means
-    the source did not report an update time, while a blank string is treated
-    as missing metadata.
+    ``source_updated_at`` and ``license_class`` keep their declared
+    ``str | None`` types: ``None`` means the source did not report a value,
+    while a blank string is treated as missing metadata.
     """
 
     hasher: PayloadHasher = field(default_factory=Sha256PayloadHasher)
@@ -144,7 +161,7 @@ class DefaultProvenanceBuilder:
         source_url: str,
         retrieved_at: str,
         source_updated_at: str | None,
-        license_class: str,
+        license_class: str | None,
         payload: bytes,
     ) -> Provenance:
         return Provenance(
@@ -153,7 +170,7 @@ class DefaultProvenanceBuilder:
             source_url=_reported(source_url),
             retrieved_at=_reported(retrieved_at),
             source_updated_at=_optional_reported(source_updated_at),
-            license_class=_reported(license_class),
+            license_class=_optional_reported(license_class),
             payload_sha256=self.hasher.sha256(payload),
         )
 
@@ -192,4 +209,5 @@ __all__ = [
     "ProvenanceBuilder",
     "Sha256PayloadHasher",
     "sha256_hex",
+    "sha256_parts",
 ]

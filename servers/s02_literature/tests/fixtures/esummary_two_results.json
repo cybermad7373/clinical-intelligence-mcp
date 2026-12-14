@@ -1,0 +1,42 @@
+{
+  "header": {"type": "esummary", "version": "0.3"},
+  "result": {
+    "uids": ["111", "222"],
+    "111": {
+      "uid": "111",
+      "pubdate": "2024 Jan 15",
+      "source": "J Test Med",
+      "authors": [
+        {"name": "Smith J", "authtype": "Author", "clusterid": ""},
+        {"name": "Doe A", "authtype": "Author", "clusterid": ""}
+      ],
+      "title": "A test article about asthma therapy.",
+      "fulljournalname": "Journal of Testing Medicine",
+      "articleids": [
+        {"idtype": "pubmed", "idtypen": 1, "value": "111"},
+        {"idtype": "doi", "idtypen": 3, "value": "10.1000/test.111"},
+        {"idtype": "pmc", "idtypen": 8, "value": "PMC111"}
+      ],
+      "pubtype": ["Journal Article", "Randomized Controlled Trial"],
+      "volume": "10",
+      "issue": "2",
+      "pages": "100-110",
+      "elocationid": "doi: 10.1000/test.111"
+    },
+    "222": {
+      "uid": "222",
+      "pubdate": "2023",
+      "source": "Test Rev",
+      "authors": [
+        {"name": "Roe B", "authtype": "Author", "clusterid": ""}
+      ],
+      "title": "A review of asthma therapy.",
+      "fulljournalname": "Testing Review",
+      "articleids": [
+        {"idtype": "pubmed", "idtypen": 1, "value": "222"}
+      ],
+      "pubtype": ["Review"],
+      "elocationid": ""
+    }
+  }
+}

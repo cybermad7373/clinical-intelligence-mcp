@@ -1,0 +1,12 @@
+{
+  "header": {"type": "esearch", "version": "0.3"},
+  "esearchresult": {
+    "count": "0",
+    "retmax": "20",
+    "retstart": "0",
+    "idlist": [],
+    "querytranslation": "unlikelyterm[All Fields]",
+    "warninglist": {},
+    "errorlist": {}
+  }
+}
