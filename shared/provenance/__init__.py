@@ -103,6 +103,22 @@ def sha256_hex(payload: bytes) -> str:
 
     return hashlib.sha256(payload).hexdigest()
 
+def sha256_parts(*parts: bytes) -> str:
+    """Hash several raw payloads with unambiguous, length-prefixed framing.
+
+    A tool that calls more than one upstream endpoint (for example PubMed
+    ESearch then ESummary) must still expose one ``payload_sha256``. Each part
+    is framed as an 8-byte big-endian length followed by the bytes, so
+    ``("a", "bc")`` and ``("ab", "c")`` produce different digests. The digest is
+    the SHA-256 of the concatenated frames, in call order.
+    """
+
+    digest = hashlib.sha256()
+    for part in parts:
+        digest.update(len(part).to_bytes(8, "big"))
+        digest.update(part)
+    return digest.hexdigest()
+
 
 @dataclass(frozen=True, slots=True)
 class Sha256PayloadHasher:
@@ -192,4 +208,5 @@ __all__ = [
     "ProvenanceBuilder",
     "Sha256PayloadHasher",
     "sha256_hex",
+    "sha256_parts",
 ]

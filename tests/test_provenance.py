@@ -22,10 +22,14 @@ from shared.provenance import (
     ProvenanceBuilder,
     Sha256PayloadHasher,
     sha256_hex,
+    sha256_parts,
 )
 
 SHA256_EMPTY = "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
 SHA256_ABC = "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
+SHA256_PARTS_ABC = "c3494ca1a2cf8eeb8a11ded316fb55b83c3bbbedb6313cd50415251e5d09e12f"
+SHA256_PARTS_A_BC = "3fafa1cf2f19a7c1129beb20cf0983f73a489a221fc0dd2f16d1be292d089205"
+SHA256_PARTS_AB_C = "601d5476e2ccfe2c87a2bba7a322659734a05749d5b5aa781f513e4912db0d5f"
 
 
 class _StubHasher:
@@ -100,6 +104,38 @@ def test_sha256_hex_changes_when_payload_changes() -> None:
 
 def test_sha256_payload_hasher_delegates_to_helper() -> None:
     assert Sha256PayloadHasher().sha256(b"abc") == SHA256_ABC
+
+
+@pytest.mark.parametrize(
+    ("parts", "expected"),
+    [
+        ((), SHA256_EMPTY),
+        ((b"abc",), SHA256_PARTS_ABC),
+        ((b"a", b"bc"), SHA256_PARTS_A_BC),
+        ((b"ab", b"c"), SHA256_PARTS_AB_C),
+    ],
+)
+def test_sha256_parts_matches_reference_vectors(
+    parts: tuple[bytes, ...], expected: str
+) -> None:
+    assert sha256_parts(*parts) == expected
+
+
+def test_sha256_parts_frames_each_part_with_its_length() -> None:
+    first, second = b"esearch", b"esummary"
+    framed = (
+        len(first).to_bytes(8, "big")
+        + first
+        + len(second).to_bytes(8, "big")
+        + second
+    )
+
+    assert sha256_parts(first, second) == hashlib.sha256(framed).hexdigest()
+
+
+def test_sha256_parts_is_order_sensitive_and_differs_from_plain_hash() -> None:
+    assert sha256_parts(b"a", b"bc") != sha256_parts(b"bc", b"a")
+    assert sha256_parts(b"abc") != sha256_hex(b"abc")
 
 
 # --- provenance builder ----------------------------------------------------
