@@ -214,6 +214,34 @@ def test_provenance_builder_preserves_none_source_updated_at() -> None:
     assert provenance.source_updated_at is None
 
 
+def test_provenance_builder_preserves_none_license_class() -> None:
+    provenance = DefaultProvenanceBuilder().build(
+        source_name="eutils",
+        source_record_id="1",
+        source_url="https://example.test/1",
+        retrieved_at="2026-12-12T00:00:00Z",
+        source_updated_at=None,
+        license_class=None,
+        payload=b"payload",
+    )
+
+    assert provenance.license_class is None
+
+
+def test_provenance_dataclass_accepts_a_null_license_class() -> None:
+    provenance = Provenance(
+        source_name="eutils",
+        source_record_id="1",
+        source_url="https://example.test/1",
+        retrieved_at="2026-12-12T00:00:00Z",
+        source_updated_at=None,
+        license_class=None,
+        payload_sha256="0" * 64,
+    )
+
+    assert provenance.license_class is None
+
+
 def test_provenance_builder_blank_source_updated_at_becomes_not_reported() -> None:
     provenance = DefaultProvenanceBuilder().build(
         source_name="eutils",
