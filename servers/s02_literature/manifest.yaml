@@ -1,8 +1,8 @@
 # servers/s02_literature/manifest.yaml
-# MCP-0.2 scaffold. Declares only the `health` tool; no PubMed tools.
+# MCP-0.2 scaffold plus MCP-2.3 PubMed/PMC source tools.
 # Field set follows TRD 7.3. Schemas use JSON Schema Draft 2020-12.
-# `class: P` is a recorded scaffold exception: TRD 7.2 defines P as a
-# one-to-one source wrapper, which `health` is not (see DECISIONS.md M16).
+# `class: P` is a recorded scaffold exception for `health`: TRD 7.2 defines P as
+# a one-to-one source wrapper, which `health` is not (see DECISIONS.md M16).
 
 tools:
   - name: health
@@ -97,4 +97,356 @@ tools:
     provenance_profile: none
     licence_requirements: []
     error_contract: []
+    ui_hints: {}
+
+  - name: search_pubmed
+    description: >-
+      Search PubMed and return PMIDs with ESummary summaries in the
+      universal response envelope.
+    version: "0.1.0"
+    class: C
+    input_schema:
+      $schema: https://json-schema.org/draft/2020-12/schema
+      type: object
+      properties:
+        query:
+          type: string
+        retmax:
+          default: 20
+          type: integer
+        retstart:
+          default: 0
+          type: integer
+        publication_types:
+          anyOf:
+            - items:
+                type: string
+              type: array
+            - type: "null"
+          default: null
+        language:
+          anyOf:
+            - type: string
+            - type: "null"
+          default: null
+        mesh_terms:
+          anyOf:
+            - items:
+                type: string
+              type: array
+            - type: "null"
+          default: null
+        date_from:
+          anyOf:
+            - type: string
+            - type: "null"
+          default: null
+        date_to:
+          anyOf:
+            - type: string
+            - type: "null"
+          default: null
+        sort:
+          anyOf:
+            - enum: [relevance, pub_date]
+              type: string
+            - type: "null"
+          default: null
+      required: [query]
+    output_schema:
+      $schema: https://json-schema.org/draft/2020-12/schema
+      type: object
+      required: [data, provenance, derivation, warnings, partial]
+      properties:
+        data:
+          type: object
+          additionalProperties: false
+          required: [query, normalized_query, total_count, retstart, retmax, pmids, publications]
+          properties:
+            query: {type: string}
+            normalized_query: {type: string}
+            total_count: {type: integer}
+            retstart: {type: integer}
+            retmax: {type: integer}
+            pmids:
+              type: array
+              items: {type: string}
+            publications:
+              type: array
+              items:
+                type: object
+                additionalProperties: false
+                required: [pmid, title, authors, journal, publication_date, publication_types, doi, pmcid]
+                properties:
+                  pmid: {type: string}
+                  title: {type: string}
+                  authors:
+                    type: array
+                    items: {type: string}
+                  journal: {type: string}
+                  publication_date: {type: string}
+                  publication_types:
+                    type: array
+                    items: {type: string}
+                  doi: {type: string}
+                  pmcid: {type: string}
+        provenance:
+          type: object
+          additionalProperties: false
+          required: [source_name, source_record_id, source_url, retrieved_at, source_updated_at, license_class, payload_sha256]
+          properties:
+            source_name: {type: string}
+            source_record_id: {type: string}
+            source_url: {type: string}
+            retrieved_at: {type: string}
+            source_updated_at: {type: string}
+            license_class: {type: [string, "null"]}
+            payload_sha256: {type: string}
+        derivation:
+          type: object
+          additionalProperties: false
+          required: [method, inputs, formula_ref, confidence]
+          properties:
+            method: {type: [string, "null"]}
+            inputs:
+              type: array
+              items: {}
+            formula_ref: {type: [string, "null"]}
+            confidence: {type: [number, "null"]}
+        warnings:
+          type: array
+          items: {type: string}
+        partial: {type: boolean}
+      additionalProperties: false
+    permission_class: read
+    scope_requirements: []
+    timeout: 60
+    retry_policy: "shared HTTP client: 3 attempts, jittered backoff, honour Retry-After"
+    rate_limit: "ncbi group: 3 req/s anonymous; 10 req/s api_key when configured"
+    cost_class: low
+    cache_policy: "off"
+    provenance_profile:
+      - source_name
+      - source_record_id
+      - source_url
+      - retrieved_at
+      - source_updated_at
+      - license_class
+      - payload_sha256
+    licence_requirements: []
+    error_contract:
+      - SourceUnavailable
+      - RateLimited
+      - NotFound
+      - Unauthorized
+      - TermsViolation
+      - InvalidInput
+      - Partial
+    ui_hints: {}
+
+  - name: get_publication
+    description: >-
+      Fetch PubMed publication details for PMIDs from EFetch XML in the
+      universal response envelope.
+    version: "0.1.0"
+    class: P
+    input_schema:
+      $schema: https://json-schema.org/draft/2020-12/schema
+      type: object
+      properties:
+        pmids:
+          items:
+            type: string
+          type: array
+      required: [pmids]
+    output_schema:
+      $schema: https://json-schema.org/draft/2020-12/schema
+      type: object
+      required: [data, provenance, derivation, warnings, partial]
+      properties:
+        data:
+          type: object
+          additionalProperties: false
+          required: [requested_pmids, publications]
+          properties:
+            requested_pmids:
+              type: array
+              items: {type: string}
+            publications:
+              type: array
+              items:
+                type: object
+                additionalProperties: false
+                required: [pmid, title, abstract, authors, journal, publication_date, publication_types, doi, pmcid, mesh_terms, keywords]
+                properties:
+                  pmid: {type: string}
+                  title: {type: string}
+                  abstract: {type: string}
+                  authors:
+                    type: array
+                    items: {type: string}
+                  journal: {type: string}
+                  publication_date: {type: string}
+                  publication_types:
+                    type: array
+                    items: {type: string}
+                  doi: {type: string}
+                  pmcid: {type: string}
+                  mesh_terms:
+                    type: array
+                    items: {type: string}
+                  keywords:
+                    type: array
+                    items: {type: string}
+        provenance:
+          type: object
+          additionalProperties: false
+          required: [source_name, source_record_id, source_url, retrieved_at, source_updated_at, license_class, payload_sha256]
+          properties:
+            source_name: {type: string}
+            source_record_id: {type: string}
+            source_url: {type: string}
+            retrieved_at: {type: string}
+            source_updated_at: {type: string}
+            license_class: {type: [string, "null"]}
+            payload_sha256: {type: string}
+        derivation:
+          type: object
+          additionalProperties: false
+          required: [method, inputs, formula_ref, confidence]
+          properties:
+            method: {type: [string, "null"]}
+            inputs:
+              type: array
+              items: {}
+            formula_ref: {type: [string, "null"]}
+            confidence: {type: [number, "null"]}
+        warnings:
+          type: array
+          items: {type: string}
+        partial: {type: boolean}
+      additionalProperties: false
+    permission_class: read
+    scope_requirements: []
+    timeout: 30
+    retry_policy: "shared HTTP client: 3 attempts, jittered backoff, honour Retry-After"
+    rate_limit: "ncbi group: 3 req/s anonymous; 10 req/s api_key when configured"
+    cost_class: low
+    cache_policy: "off"
+    provenance_profile:
+      - source_name
+      - source_record_id
+      - source_url
+      - retrieved_at
+      - source_updated_at
+      - license_class
+      - payload_sha256
+    licence_requirements: []
+    error_contract:
+      - SourceUnavailable
+      - RateLimited
+      - NotFound
+      - Unauthorized
+      - TermsViolation
+      - InvalidInput
+      - Partial
+    ui_hints: {}
+
+  - name: convert_ids
+    description: >-
+      Convert PMID, PMCID, DOI or MID identifiers with the PMC ID Converter
+      in the universal response envelope.
+    version: "0.1.0"
+    class: P
+    input_schema:
+      $schema: https://json-schema.org/draft/2020-12/schema
+      type: object
+      properties:
+        ids:
+          items:
+            type: string
+          type: array
+        idtype:
+          default: auto
+          enum: [auto, pmid, pmcid, mid, doi]
+          type: string
+      required: [ids]
+    output_schema:
+      $schema: https://json-schema.org/draft/2020-12/schema
+      type: object
+      required: [data, provenance, derivation, warnings, partial]
+      properties:
+        data:
+          type: object
+          additionalProperties: false
+          required: [requested_ids, idtype, mappings]
+          properties:
+            requested_ids:
+              type: array
+              items: {type: string}
+            idtype: {type: string}
+            mappings:
+              type: array
+              items:
+                type: object
+                additionalProperties: false
+                required: [requested_id, pmid, pmcid, doi, mid]
+                properties:
+                  requested_id: {type: string}
+                  pmid: {type: string}
+                  pmcid: {type: string}
+                  doi: {type: string}
+                  mid: {type: string}
+        provenance:
+          type: object
+          additionalProperties: false
+          required: [source_name, source_record_id, source_url, retrieved_at, source_updated_at, license_class, payload_sha256]
+          properties:
+            source_name: {type: string}
+            source_record_id: {type: string}
+            source_url: {type: string}
+            retrieved_at: {type: string}
+            source_updated_at: {type: string}
+            license_class: {type: [string, "null"]}
+            payload_sha256: {type: string}
+        derivation:
+          type: object
+          additionalProperties: false
+          required: [method, inputs, formula_ref, confidence]
+          properties:
+            method: {type: [string, "null"]}
+            inputs:
+              type: array
+              items: {}
+            formula_ref: {type: [string, "null"]}
+            confidence: {type: [number, "null"]}
+        warnings:
+          type: array
+          items: {type: string}
+        partial: {type: boolean}
+      additionalProperties: false
+    permission_class: read
+    scope_requirements: []
+    timeout: 30
+    retry_policy: "shared HTTP client: 3 attempts, jittered backoff, honour Retry-After"
+    rate_limit: "ncbi anonymous group: 3 req/s; no api_key sent"
+    cost_class: low
+    cache_policy: "off"
+    provenance_profile:
+      - source_name
+      - source_record_id
+      - source_url
+      - retrieved_at
+      - source_updated_at
+      - license_class
+      - payload_sha256
+    licence_requirements: []
+    error_contract:
+      - SourceUnavailable
+      - RateLimited
+      - NotFound
+      - Unauthorized
+      - TermsViolation
+      - InvalidInput
+      - Partial
     ui_hints: {}

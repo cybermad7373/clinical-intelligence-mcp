@@ -4,7 +4,7 @@ The in-process contract tests in ``test_health_contract.py`` already cover the
 typed envelope, the manifest and FastMCP registration. They do not start the
 real ``python -m servers.s02_literature.server`` process. This test performs an
 MCP initialize / list_tools / health handshake over STDIO to prove the server
-starts and serves the ``health`` tool (MCP-1.4 deliverable).
+starts, advertises all registered tools and serves ``health`` (MCP-1.4).
 
 No network calls are made and no credentials are read.
 """
@@ -51,7 +51,12 @@ def test_server_process_starts_and_health_tool_works_over_stdio() -> None:
     )
 
     assert server_name == "s02_literature"
-    assert tool_names == ["health"]
+    assert set(tool_names) == {
+        "health",
+        "search_pubmed",
+        "get_publication",
+        "convert_ids",
+    }
     assert is_error is False
 
     assert set(body) == ENVELOPE_KEYS
