@@ -1,17 +1,20 @@
-"""PubMed ESearch and ESummary adapter for the S02 literature server (MCP-2.1).
+﻿"""PubMed ESearch, ESummary and EFetch adapter for the S02 literature server.
 
 The adapter owns request construction, validation, response parsing, error
 mapping, rate-limit acquisition and provenance. It never talks to NCBI directly:
 all HTTP traffic goes through an injected :class:`shared.http_client.HttpClient`,
 so tests run entirely offline with ``httpx.MockTransport``.
 
-Provenance covers both raw ESearch and ESummary payloads with the length-prefixed
-composite digest from :func:`shared.provenance.sha256_parts` (DECISIONS.md M27).
+Provenance hashes raw responses: ESearch and ESummary search results use the
+length-framed composite digest from :func:`shared.provenance.sha256_parts`
+(DECISIONS.md M27), while EFetch details use the single-payload
+:func:`shared.provenance.sha256_hex` digest of the raw XML bytes.
 """
 
 from __future__ import annotations
 
 import re
+import xml.etree.ElementTree as ET
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 from datetime import UTC, date, datetime
@@ -20,13 +23,16 @@ from urllib.parse import urlencode
 
 from servers.s02_literature.schemas import (
     Derivation,
+    GetPublicationData,
+    GetPublicationEnvelope,
     Provenance,
+    PublicationDetail,
     PublicationSummary,
     SearchPubmedData,
     SearchPubmedEnvelope,
 )
 from shared.http_client import HttpClient, HttpConfigurationError, HttpError
-from shared.provenance import NOT_REPORTED, DefaultProvenanceBuilder, sha256_parts
+from shared.provenance import NOT_REPORTED, DefaultProvenanceBuilder, sha256_hex, sha256_parts
 from shared.rate_limit import ANONYMOUS_TIER, API_KEY_TIER, KeyTier, RateLimiter
 
 SOURCE_ID = "eutils"
@@ -35,12 +41,14 @@ PUBMED_URL = "https://pubmed.ncbi.nlm.nih.gov/"
 MAX_RESULTS = 10_000
 MAX_RETMAX = 200
 MAX_RETSTART = 9_999
+MAX_PMIDS = 200
 
 # NCBI expects a space (encoded as ``+`` by form/query encoding), not a literal
 # ``+``. Sending ``pub+date`` makes httpx escape the plus as ``%2B``, which is a
 # different value on the wire, so keep the raw value here and let httpx encode it.
 _SORT_VALUES: dict[str, str] = {"relevance": "relevance", "pub_date": "pub date"}
 _DATE_RE = re.compile(r"^(?P<year>\d{4})(?:/(?P<month>\d{2})(?:/(?P<day>\d{2}))?)?$")
+_PMID_RE = re.compile(r"^[1-9][0-9]*$")
 
 
 class RateKeyResolver(Protocol):
@@ -66,6 +74,7 @@ class PubmedAdapter:
 
     ESEARCH_PATH = "esearch.fcgi"
     ESUMMARY_PATH = "esummary.fcgi"
+    EFETCH_PATH = "efetch.fcgi"
 
     def __init__(
         self,
@@ -164,6 +173,29 @@ class PubmedAdapter:
             partial=partial,
         )
 
+    async def get_publication(self, pmids: str | Sequence[str]) -> GetPublicationEnvelope:
+        """Fetch PubMed publication details by PMID via EFetch (XML)."""
+        requested_pmids = _normalize_pmids(pmids)
+        efetch_params = self._efetch_params(requested_pmids)
+        efetch_bytes, root = await self._get_xml(
+            self.EFETCH_PATH, efetch_params, "EFetch"
+        )
+
+        publications, warnings, partial = _parse_efetch(root, requested_pmids)
+        provenance = self._single_payload_provenance(
+            source_record_id=",".join(requested_pmids),
+            source_url=_pubmed_publication_url(requested_pmids),
+            payload=efetch_bytes,
+        )
+        data = GetPublicationData(requested_pmids=requested_pmids, publications=publications)
+        return GetPublicationEnvelope(
+            data=data,
+            provenance=provenance,
+            derivation=Derivation.not_derived(),
+            warnings=warnings,
+            partial=partial,
+        )
+
     def _esearch_params(
         self,
         term: str,
@@ -202,6 +234,18 @@ class PubmedAdapter:
             params["api_key"] = self._api_key
         return params
 
+    def _efetch_params(self, pmids: Sequence[str]) -> dict[str, Any]:
+        params: dict[str, Any] = {
+            "db": "pubmed",
+            "id": ",".join(pmids),
+            "retmode": "xml",
+            "tool": TOOL_NAME,
+            "email": self._contact_email,
+        }
+        if self._api_key is not None:
+            params["api_key"] = self._api_key
+        return params
+
     async def _get_json(
         self, path: str, params: Mapping[str, Any], label: str
     ) -> tuple[bytes, Mapping[str, Any]]:
@@ -220,6 +264,20 @@ class PubmedAdapter:
                 f"PubMed {label} returned a non-object JSON payload",
             )
         return payload, body
+
+    async def _get_xml(
+        self, path: str, params: Mapping[str, Any], label: str
+    ) -> tuple[bytes, ET.Element]:
+        await self._acquire()
+        response = await self._http.get(path, params=params)
+        payload = response.content
+        try:
+            root = ET.fromstring(payload)
+        except (ET.ParseError, UnicodeDecodeError):
+            raise HttpError(
+                "SourceUnavailable", f"PubMed {label} returned unreadable XML"
+            ) from None
+        return payload, root
 
     async def _acquire(self) -> None:
         tier = API_KEY_TIER if self._api_key is not None else ANONYMOUS_TIER
@@ -248,6 +306,28 @@ class PubmedAdapter:
             source_updated_at=provenance.source_updated_at or NOT_REPORTED,
             license_class=provenance.license_class,
             payload_sha256=sha256_parts(*payload_parts),
+        )
+
+    def _single_payload_provenance(
+        self, *, source_record_id: str, source_url: str, payload: bytes
+    ) -> Provenance:
+        provenance = self._provenance_builder.build(
+            source_name="PubMed",
+            source_record_id=source_record_id,
+            source_url=source_url,
+            retrieved_at=_timestamp(self._clock()),
+            source_updated_at=NOT_REPORTED,
+            license_class=None,
+            payload=payload,
+        )
+        return Provenance(
+            source_name=provenance.source_name,
+            source_record_id=provenance.source_record_id,
+            source_url=provenance.source_url,
+            retrieved_at=provenance.retrieved_at,
+            source_updated_at=provenance.source_updated_at or NOT_REPORTED,
+            license_class=provenance.license_class,
+            payload_sha256=sha256_hex(payload),
         )
 
 
@@ -553,7 +633,251 @@ def _timestamp(moment: datetime) -> str:
     return moment.astimezone(UTC).isoformat().replace("+00:00", "Z")
 
 
+def _normalize_pmids(pmids: str | Sequence[str]) -> list[str]:
+    raw: Sequence[str]
+    if isinstance(pmids, str):
+        raw = [part.strip() for part in pmids.split(",")]
+    elif isinstance(pmids, Sequence) and not isinstance(pmids, (bytes, bytearray)):
+        raw = [str(part).strip() for part in pmids]
+    else:
+        raise HttpError("InvalidInput", "pmids must be a string or sequence of strings")
+
+    normalized: list[str] = []
+    seen: set[str] = set()
+    for value in raw:
+        if not value:
+            raise HttpError("InvalidInput", "pmids must not contain blank values")
+        if any(ord(character) < 32 for character in value):
+            raise HttpError("InvalidInput", "pmids must not contain control characters")
+        if _PMID_RE.fullmatch(value) is None:
+            raise HttpError("InvalidInput", "pmids must contain positive numeric PMID values")
+        if value not in seen:
+            seen.add(value)
+            normalized.append(value)
+
+    if not normalized:
+        raise HttpError("InvalidInput", "pmids must contain at least one PMID")
+    if len(normalized) > MAX_PMIDS:
+        raise HttpError("InvalidInput", f"pmids must not contain more than {MAX_PMIDS} values")
+    return normalized
+
+
+def _pubmed_publication_url(pmids: Sequence[str]) -> str:
+    if len(pmids) == 1:
+        return f"{PUBMED_URL}{pmids[0]}/"
+    return f"{PUBMED_URL}?{urlencode({'term': ','.join(pmids) + '[uid]'})}"
+
+
+def _parse_efetch(
+    root: ET.Element, requested_pmids: Sequence[str]
+) -> tuple[list[PublicationDetail], list[str], bool]:
+    _raise_efetch_error(root)
+    if root.tag not in {"PubmedArticleSet", "eFetchResult"}:
+        raise HttpError("SourceUnavailable", "PubMed EFetch returned an unexpected XML root")
+
+    found: dict[str, PublicationDetail] = {}
+    for article in root.findall(".//PubmedArticle"):
+        detail = _publication_detail(article)
+        if detail is not None and detail.pmid not in found:
+            found[detail.pmid] = detail
+
+    publications = [found[pmid] for pmid in requested_pmids if pmid in found]
+    missing = [pmid for pmid in requested_pmids if pmid not in found]
+    warnings: list[str] = []
+    if missing:
+        warnings.append(f"PubMed EFetch omitted PMID(s): {', '.join(missing)}")
+    return publications, warnings, bool(missing)
+
+
+def _raise_efetch_error(root: ET.Element) -> None:
+    messages: list[str] = []
+    for tag in ("ERROR", "error"):
+        for node in root.findall(f".//{tag}"):
+            text = _element_text(node)
+            if text != NOT_REPORTED:
+                messages.append(text)
+    if not messages and root.tag in {"ERROR", "error"}:
+        text = _element_text(root)
+        if text != NOT_REPORTED:
+            messages.append(text)
+    if not messages:
+        return
+    message = " ".join(" ".join(messages).split())[:200]
+    raise HttpError("InvalidInput", f"PubMed rejected the EFetch request: {message}")
+
+
+def _publication_detail(article: ET.Element) -> PublicationDetail | None:
+    medline = article.find("./MedlineCitation")
+    article_node = medline.find("./Article") if medline is not None else None
+    pmid = _text_or_not_reported(
+        medline.findtext("./PMID") if medline is not None else article.findtext(".//PMID")
+    )
+    if pmid == NOT_REPORTED:
+        return None
+
+    title = (
+        _element_text(article_node.find("./ArticleTitle"))
+        if article_node is not None
+        else NOT_REPORTED
+    )
+    abstract = (
+        _abstract_text(article_node.find("./Abstract"))
+        if article_node is not None
+        else NOT_REPORTED
+    )
+    journal = _first_text(
+        article_node.findtext("./Journal/Title") if article_node is not None else None,
+        article_node.findtext("./Journal/ISOAbbreviation") if article_node is not None else None,
+        medline.findtext("./MedlineJournalInfo/MedlineTA") if medline is not None else None,
+    )
+    return PublicationDetail(
+        pmid=pmid,
+        title=title,
+        abstract=abstract,
+        authors=_efetch_authors(article_node),
+        journal=journal,
+        publication_date=_efetch_publication_date(article_node, medline),
+        publication_types=_efetch_publication_types(article_node),
+        doi=_efetch_article_id(article, "doi"),
+        pmcid=_efetch_article_id(article, "pmc"),
+        mesh_terms=_efetch_mesh_terms(medline),
+        keywords=_efetch_keywords(medline),
+    )
+
+
+def _element_text(node: ET.Element | None) -> str:
+    if node is None:
+        return NOT_REPORTED
+    text = "".join(node.itertext()).strip()
+    return text if text else NOT_REPORTED
+
+
+def _text_or_not_reported(value: Any) -> str:
+    if isinstance(value, str) and value.strip():
+        return value.strip()
+    return NOT_REPORTED
+
+
+def _abstract_text(node: ET.Element | None) -> str:
+    if node is None:
+        return NOT_REPORTED
+    parts: list[str] = []
+    for text_node in node.findall("./AbstractText"):
+        text = _element_text(text_node)
+        if text == NOT_REPORTED:
+            continue
+        label = text_node.attrib.get("Label") or text_node.attrib.get("NlmCategory")
+        if label and label.strip():
+            parts.append(f"{label.strip()}: {text}")
+        else:
+            parts.append(text)
+    return "\n".join(parts) if parts else NOT_REPORTED
+
+
+def _efetch_authors(article_node: ET.Element | None) -> list[str]:
+    if article_node is None:
+        return []
+    names: list[str] = []
+    for author in article_node.findall("./AuthorList/Author"):
+        collective = _text_or_not_reported(author.findtext("./CollectiveName"))
+        if collective != NOT_REPORTED:
+            names.append(collective)
+            continue
+        last = _text_or_not_reported(author.findtext("./LastName"))
+        fore = _text_or_not_reported(author.findtext("./ForeName"))
+        initials = _text_or_not_reported(author.findtext("./Initials"))
+        if last != NOT_REPORTED and fore != NOT_REPORTED:
+            names.append(f"{last} {fore}")
+        elif last != NOT_REPORTED and initials != NOT_REPORTED:
+            names.append(f"{last} {initials}")
+        elif last != NOT_REPORTED:
+            names.append(last)
+        else:
+            # Fallback for rare name shapes.
+            fallback = " ".join(
+                part for part in [fore, initials, last] if part != NOT_REPORTED
+            ).strip()
+            if fallback:
+                names.append(fallback)
+    return names
+
+
+def _efetch_publication_date(article_node: ET.Element | None, medline: ET.Element | None) -> str:
+    candidates: list[ET.Element | None] = []
+    if article_node is not None:
+        candidates.extend(
+            [
+                article_node.find("./Journal/JournalIssue/PubDate"),
+                article_node.find("./ArticleDate"),
+            ]
+        )
+    if medline is not None:
+        candidates.append(medline.find("./DateCompleted"))
+    for node in candidates:
+        formatted = _format_pubdate(node)
+        if formatted != NOT_REPORTED:
+            return formatted
+    return NOT_REPORTED
+
+
+def _format_pubdate(node: ET.Element | None) -> str:
+    if node is None:
+        return NOT_REPORTED
+    medline_date = _text_or_not_reported(node.findtext("./MedlineDate"))
+    if medline_date != NOT_REPORTED:
+        return medline_date
+    year = _text_or_not_reported(node.findtext("./Year"))
+    month = _text_or_not_reported(node.findtext("./Month"))
+    day = _text_or_not_reported(node.findtext("./Day"))
+    parts = [part for part in (year, month, day) if part != NOT_REPORTED]
+    return " ".join(parts) if parts else NOT_REPORTED
+
+
+def _efetch_publication_types(article_node: ET.Element | None) -> list[str]:
+    if article_node is None:
+        return []
+    values: list[str] = []
+    for node in article_node.findall("./PublicationTypeList/PublicationType"):
+        text = _element_text(node)
+        if text != NOT_REPORTED:
+            values.append(text)
+    return values
+
+
+def _efetch_article_id(article: ET.Element, idtype: str) -> str:
+    for node in article.findall("./PubmedData/ArticleIdList/ArticleId"):
+        if (node.attrib.get("IdType") or "").lower() != idtype.lower():
+            continue
+        text = _element_text(node)
+        if text != NOT_REPORTED:
+            return text
+    return NOT_REPORTED
+
+
+def _efetch_mesh_terms(medline: ET.Element | None) -> list[str]:
+    if medline is None:
+        return []
+    terms: list[str] = []
+    for node in medline.findall("./MeshHeadingList/MeshHeading/DescriptorName"):
+        text = _element_text(node)
+        if text != NOT_REPORTED:
+            terms.append(text)
+    return terms
+
+
+def _efetch_keywords(medline: ET.Element | None) -> list[str]:
+    if medline is None:
+        return []
+    keywords: list[str] = []
+    for node in medline.findall("./KeywordList/Keyword"):
+        text = _element_text(node)
+        if text != NOT_REPORTED:
+            keywords.append(text)
+    return keywords
+
+
 __all__ = [
+    "MAX_PMIDS",
     "MAX_RESULTS",
     "MAX_RETMAX",
     "MAX_RETSTART",

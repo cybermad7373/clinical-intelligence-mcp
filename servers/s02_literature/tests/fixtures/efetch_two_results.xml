@@ -1,0 +1,93 @@
+﻿<?xml version="1.0" ?>
+<PubmedArticleSet>
+  <PubmedArticle>
+    <MedlineCitation>
+      <PMID>12345678</PMID>
+      <Article>
+        <Journal>
+          <JournalIssue>
+            <PubDate>
+              <Year>2024</Year>
+              <Month>Mar</Month>
+              <Day>15</Day>
+            </PubDate>
+          </JournalIssue>
+          <Title>Journal of Test Medicine</Title>
+          <ISOAbbreviation>J Test Med</ISOAbbreviation>
+        </Journal>
+        <ArticleTitle>Example asthma trial</ArticleTitle>
+        <Abstract>
+          <AbstractText Label="BACKGROUND">Background text.</AbstractText>
+          <AbstractText Label="CONCLUSIONS">Conclusion text.</AbstractText>
+        </Abstract>
+        <AuthorList>
+          <Author>
+            <LastName>Smith</LastName>
+            <ForeName>Alice</ForeName>
+            <Initials>A</Initials>
+          </Author>
+          <Author>
+            <LastName>Jones</LastName>
+            <Initials>B</Initials>
+          </Author>
+        </AuthorList>
+        <PublicationTypeList>
+          <PublicationType>Journal Article</PublicationType>
+          <PublicationType>Clinical Trial</PublicationType>
+        </PublicationTypeList>
+      </Article>
+      <MeshHeadingList>
+        <MeshHeading>
+          <DescriptorName UI="D001249">Asthma</DescriptorName>
+        </MeshHeading>
+        <MeshHeading>
+          <DescriptorName UI="D006801">Humans</DescriptorName>
+        </MeshHeading>
+      </MeshHeadingList>
+      <KeywordList>
+        <Keyword>inhaler</Keyword>
+        <Keyword>control</Keyword>
+      </KeywordList>
+    </MedlineCitation>
+    <PubmedData>
+      <ArticleIdList>
+        <ArticleId IdType="pubmed">12345678</ArticleId>
+        <ArticleId IdType="doi">10.1000/example.one</ArticleId>
+        <ArticleId IdType="pmc">PMC1111111</ArticleId>
+      </ArticleIdList>
+    </PubmedData>
+  </PubmedArticle>
+  <PubmedArticle>
+    <MedlineCitation>
+      <PMID>87654321</PMID>
+      <Article>
+        <Journal>
+          <JournalIssue>
+            <PubDate>
+              <MedlineDate>2023 Summer</MedlineDate>
+            </PubDate>
+          </JournalIssue>
+          <ISOAbbreviation>Respir Res</ISOAbbreviation>
+        </Journal>
+        <ArticleTitle>Second asthma study</ArticleTitle>
+        <Abstract>
+          <AbstractText>Plain abstract.</AbstractText>
+        </Abstract>
+        <AuthorList>
+          <Author>
+            <CollectiveName>Asthma Study Group</CollectiveName>
+          </Author>
+        </AuthorList>
+        <PublicationTypeList>
+          <PublicationType>Review</PublicationType>
+        </PublicationTypeList>
+      </Article>
+    </MedlineCitation>
+    <PubmedData>
+      <ArticleIdList>
+        <ArticleId IdType="pubmed">87654321</ArticleId>
+        <ArticleId IdType="doi">10.2000/example.two</ArticleId>
+      </ArticleIdList>
+    </PubmedData>
+  </PubmedArticle>
+</PubmedArticleSet>

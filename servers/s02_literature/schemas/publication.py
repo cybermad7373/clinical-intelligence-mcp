@@ -1,9 +1,9 @@
-"""Typed models for the S02 ``search_pubmed`` tool (MCP-2.1).
+﻿"""Typed models for the S02 ``search_pubmed`` and ``get_publication`` tools.
 
-The adapter fills these models from PubMed ESearch and ESummary responses and
-returns them inside the universal response envelope. Missing scalar fields use
-the ``"Not reported"`` sentinel; list fields stay empty when the source reports
-nothing.
+Search models are filled from PubMed ESearch and ESummary responses; detail
+models are filled from EFetch XML responses. Both are returned inside the
+universal response envelope. Missing scalar fields use the ``"Not reported"``
+sentinel; list fields stay empty when the source reports nothing.
 """
 
 from __future__ import annotations
@@ -46,7 +46,43 @@ class SearchPubmedEnvelope(StrictModel):
     partial: bool
 
 
+class PublicationDetail(StrictModel):
+    """One PubMed record as returned by EFetch."""
+
+    pmid: str
+    title: str
+    abstract: str
+    authors: list[str]
+    journal: str
+    publication_date: str
+    publication_types: list[str]
+    doi: str
+    pmcid: str
+    mesh_terms: list[str]
+    keywords: list[str]
+
+
+class GetPublicationData(StrictModel):
+    """Payload of ``get_publication``: requested PMIDs and details."""
+
+    requested_pmids: list[str]
+    publications: list[PublicationDetail]
+
+
+class GetPublicationEnvelope(StrictModel):
+    """Universal response envelope returned by ``get_publication``."""
+
+    data: GetPublicationData
+    provenance: Provenance
+    derivation: Derivation
+    warnings: list[str]
+    partial: bool
+
+
 __all__ = [
+    "GetPublicationData",
+    "GetPublicationEnvelope",
+    "PublicationDetail",
     "PublicationSummary",
     "SearchPubmedData",
     "SearchPubmedEnvelope",

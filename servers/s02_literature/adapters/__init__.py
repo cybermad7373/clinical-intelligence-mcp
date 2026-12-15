@@ -1,6 +1,7 @@
-"""Source adapters for the s02 literature server."""
+﻿"""Source adapters for the s02 literature server."""
 
 from servers.s02_literature.adapters.pubmed import (
+    MAX_PMIDS,
     MAX_RESULTS,
     MAX_RETMAX,
     MAX_RETSTART,
@@ -11,6 +12,7 @@ from servers.s02_literature.adapters.pubmed import (
 )
 
 __all__ = [
+    "MAX_PMIDS",
     "MAX_RESULTS",
     "MAX_RETMAX",
     "MAX_RETSTART",
