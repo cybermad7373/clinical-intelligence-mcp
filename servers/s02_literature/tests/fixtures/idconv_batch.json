@@ -1,0 +1,35 @@
+{
+  "status": "ok",
+  "response-date": "2026-12-13 11:59:01",
+  "request": {
+    "warnings": [],
+    "format": "json",
+    "ids": ["87654321", "12345678", "99999999"],
+    "email": "redacted@example.invalid",
+    "tool": "cip",
+    "echo": "tool=cip&email=redacted%40example.invalid&ids=87654321%2C12345678%2C99999999&format=json",
+    "versions": "no",
+    "showaiid": "no"
+  },
+  "records": [
+    {
+      "requested-id": "87654321",
+      "pmid": 87654321,
+      "pmcid": "PMC2222222",
+      "doi": "10.1000/example.two",
+      "mid": "NIHMS222222"
+    },
+    {
+      "requested-id": "99999999",
+      "pmid": 99999999,
+      "pmcid": "PMC3333333",
+      "doi": "10.1000/example.three"
+    },
+    {
+      "requested-id": "12345678",
+      "pmid": 12345678,
+      "pmcid": "PMC1111111",
+      "doi": "10.1000/example.one"
+    }
+  ]
+}

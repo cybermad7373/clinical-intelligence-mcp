@@ -1,0 +1,15 @@
+{
+  "status": "ok",
+  "response-date": "2026-12-13 11:59:03",
+  "request": {
+    "warnings": [],
+    "format": "json",
+    "ids": ["12345678"],
+    "email": "redacted@example.invalid",
+    "tool": "cip",
+    "echo": "tool=cip&email=redacted%40example.invalid&ids=12345678&format=json",
+    "versions": "no",
+    "showaiid": "no"
+  },
+  "records": []
+}

@@ -1,9 +1,9 @@
 ﻿"""Typed response models for the S02 Literature server.
 
 Server-local response contracts for the MCP-0.2 scaffold, the MCP-2.1
-``search_pubmed`` tool and the MCP-2.3 ``get_publication`` tool. Per
-DECISIONS.md M22, ``shared/`` stays interface-only, so these models live with
-the server that owns them. They generate the JSON Schema FastMCP advertises
+``search_pubmed`` tool and the MCP-2.3 ``get_publication`` and PMC ID Converter
+adapter slices. Per DECISIONS.md M22, ``shared/`` stays interface-only, so these
+models live with the server that owns them. They generate the JSON Schema FastMCP advertises
 and mirror the universal response envelope in TRD section 7.4 and
 ``servers/s02_literature/manifest.yaml``.
 """
@@ -17,6 +17,11 @@ from servers.s02_literature.schemas.common import (
     Derivation,
     Provenance,
     StrictModel,
+)
+from servers.s02_literature.schemas.id_converter import (
+    ConvertIdsData,
+    ConvertIdsEnvelope,
+    IdMapping,
 )
 from servers.s02_literature.schemas.publication import (
     GetPublicationData,
@@ -65,8 +70,11 @@ class HealthEnvelope(StrictModel):
 
 
 __all__ = [
+    "ConvertIdsData",
+    "ConvertIdsEnvelope",
     "GetPublicationData",
     "GetPublicationEnvelope",
+    "IdMapping",
     "NO_HASH_WARNING",
     "NO_SOURCE_WARNING",
     "NOT_REPORTED",
