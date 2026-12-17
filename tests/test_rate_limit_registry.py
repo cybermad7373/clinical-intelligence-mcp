@@ -126,6 +126,16 @@ def test_repository_registry_declares_the_ncbi_group() -> None:
     )
 
 
+def test_repository_registry_maps_pmc_idconv_to_shared_ncbi_bucket() -> None:
+    policy = load_rate_limit_policies()
+
+    assert policy.group_for("pmc_idconv") == "ncbi"
+    assert policy.key_for("pmc_idconv") == KeyTier("ncbi", ANONYMOUS_TIER)
+    assert policy.key_for("pmc_idconv") == policy.key_for("eutils")
+    assert policy.limit_for(policy.key_for("pmc_idconv")) == RateLimit(3, 1.0)
+    assert policy.tiers_for("pmc_idconv") == (ANONYMOUS_TIER,)
+
+
 def test_repository_registry_keeps_the_prose_rate_limit() -> None:
     raw = yaml.safe_load(DEFAULT_REGISTRY_PATH.read_text(encoding="utf-8"))
     row = next(item for item in raw["sources"] if item["id"] == "eutils")

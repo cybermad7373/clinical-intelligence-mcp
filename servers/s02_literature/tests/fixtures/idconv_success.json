@@ -1,0 +1,23 @@
+{
+  "status": "ok",
+  "response-date": "2026-12-13 11:59:00",
+  "request": {
+    "warnings": [],
+    "format": "json",
+    "ids": ["PMC7611378"],
+    "email": "redacted@example.invalid",
+    "tool": "cip",
+    "echo": "tool=cip&email=redacted%40example.invalid&ids=PMC7611378&format=json",
+    "versions": "no",
+    "showaiid": "no",
+    "idtype": "pmcid"
+  },
+  "records": [
+    {
+      "doi": "10.1136/archdischild-2015-309789",
+      "pmcid": "PMC7611378",
+      "pmid": 27102758,
+      "requested-id": "PMC7611378"
+    }
+  ]
+}

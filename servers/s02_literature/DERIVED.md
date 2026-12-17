@@ -1,10 +1,10 @@
 # DERIVED.md - s02_literature
 
-No derived (class D) tools are implemented in the MCP-0.2 scaffold.
+No derived (class D) tools are implemented.
 
-The only registered tool is `health`, a class P scaffold exception (M16). The
-PubMed tools (`search_pubmed`, `get_publication`, `get_fulltext`, `convert_ids`)
-are primitive/composite source tools deferred to the functional phase (M15).
+The registered tools are `health`, a class P scaffold exception (M16), plus the
+MCP-2.3 source tools `search_pubmed` (class C), `get_publication` (class P) and
+`convert_ids` (class P). `get_fulltext` remains deferred to MCP-3.1 (M15).
 
 ## Derived tools
 

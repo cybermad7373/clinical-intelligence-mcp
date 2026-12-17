@@ -1,5 +1,6 @@
 # registry/sources.yaml
-# Source of truth for S02 Literature sources. MCP-0.2 scaffold: eutils only.
+# Source of truth for S02 Literature sources. MCP-2.3 adds pmc_idconv beside
+# eutils; both remain pending until their live probes are verified.
 #
 # Documented: field names follow AGENTS.md section 6; values come from
 # docs/03-base-urls-and-api-keys.md and docs/04-endpoint-test-results.md.
@@ -60,3 +61,23 @@ sources:
       breaker:
         failure_threshold: 5
         reset_after_seconds: 30
+
+  - id: pmc_idconv
+    server: s02_literature
+    base_url: https://pmc.ncbi.nlm.nih.gov/tools/idconv/api/v1/articles/
+    docs_url: https://pmc.ncbi.nlm.nih.gov/tools/id-converter-api/
+    # The official API does not document api_key. Keep auth none and never send
+    # CIP_NCBI_API_KEY to this endpoint; only the contact email is required.
+    auth: none
+    what: PMC ID Converter for PMID, PMCID, MID and DOI mappings
+    probe: "GET https://pmc.ncbi.nlm.nih.gov/tools/idconv/api/v1/articles/?ids=PMC3531190&format=json&tool=cip&email=cip-probe@example.org"
+    tier: T1
+    route: live-api
+    rate_limit: "3 req/s shared with NCBI anonymous group"
+    rate_limit_policy:
+      group: ncbi
+      tiers:
+        anonymous: { requests: 3, per_seconds: 1.0 }   # 3 req/s without a key
+    cost: free
+    status: pending
+    last_verified_at: null

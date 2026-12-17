@@ -1,0 +1,29 @@
+{
+  "status": "ok",
+  "response-date": "2026-12-13 11:59:07",
+  "request": {
+    "warnings": [],
+    "format": "json",
+    "ids": ["10.1136/archdischild-2015-309789", "NIHMS236863"],
+    "email": "redacted@example.invalid",
+    "tool": "cip",
+    "echo": "tool=cip&email=redacted%40example.invalid&format=json",
+    "versions": "no",
+    "showaiid": "no"
+  },
+  "records": [
+    {
+      "requested-id": "10.1136/archdischild-2015-309789",
+      "doi": "10.1136/archdischild-2015-309789",
+      "pmcid": "PMC7611378",
+      "pmid": 27102758
+    },
+    {
+      "requested-id": "NIHMS236863",
+      "mid": "NIHMS236863",
+      "pmcid": "PMC5555555",
+      "pmid": 26360422,
+      "doi": "10.1000/example.mid"
+    }
+  ]
+}

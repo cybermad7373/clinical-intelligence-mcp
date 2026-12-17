@@ -1,0 +1,22 @@
+{
+  "status": "ok",
+  "response-date": "2026-12-13 11:59:02",
+  "request": {
+    "warnings": [],
+    "format": "json",
+    "ids": ["12345678", "87654321"],
+    "email": "redacted@example.invalid",
+    "tool": "cip",
+    "echo": "tool=cip&email=redacted%40example.invalid&ids=12345678%2C87654321&format=json",
+    "versions": "no",
+    "showaiid": "no"
+  },
+  "records": [
+    {
+      "requested-id": "12345678",
+      "pmid": 12345678,
+      "pmcid": "PMC1111111",
+      "doi": "10.1000/example.one"
+    }
+  ]
+}

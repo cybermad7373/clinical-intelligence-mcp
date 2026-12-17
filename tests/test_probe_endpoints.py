@@ -60,10 +60,10 @@ def _write(tmp_path: Path, text: str) -> Path:
 
 def test_valid_registry_loads() -> None:
     sources = probe.load_registry(probe.DEFAULT_REGISTRY_PATH)
-    assert [source.id for source in sources] == ["eutils"]
-    assert sources[0].server == "s02_literature"
-    assert sources[0].status == "pending"
-    assert sources[0].probe.method == "GET"
+    assert [source.id for source in sources] == ["eutils", "pmc_idconv"]
+    assert {source.server for source in sources} == {"s02_literature"}
+    assert {source.status for source in sources} == {"pending"}
+    assert {source.probe.method for source in sources} == {"GET"}
 
 
 def test_registry_eutils_probe_uses_tool_cip_and_omits_email() -> None:
@@ -119,7 +119,7 @@ def test_invalid_probe_command_raises(tmp_path: Path) -> None:
 def test_select_by_server() -> None:
     sources = probe.load_registry(probe.DEFAULT_REGISTRY_PATH)
     selected = probe.select_sources(sources, server="s02_literature", only=None)
-    assert [source.id for source in selected] == ["eutils"]
+    assert [source.id for source in selected] == ["eutils", "pmc_idconv"]
 
 
 def test_select_by_only() -> None:
@@ -146,7 +146,7 @@ def test_select_unknown_id_raises() -> None:
 def test_validate_only_server_exits_zero(capsys: pytest.CaptureFixture[str]) -> None:
     assert probe.main(["--validate-only", "--server", "s02_literature"]) == 0
     captured = capsys.readouterr()
-    assert "Selected 1 source(s)" in captured.out
+    assert "Selected 2 source(s)" in captured.out
     assert "Registry validation succeeded" in captured.err
 
 
